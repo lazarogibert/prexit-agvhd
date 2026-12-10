@@ -4,6 +4,16 @@ import sys
 import time
 import urllib.request
 
+try:
+    import spaces
+
+    @spaces.GPU
+    def _register_zerogpu():
+        pass
+except ImportError:
+    pass
+
+
 def main():
     env = os.environ.copy()
     env["PYTHONPATH"] = "."
@@ -40,6 +50,7 @@ def main():
         sys.exit(ui_proc.returncode)
     finally:
         api_proc.terminate()
+
 
 if __name__ == "__main__":
     main()
