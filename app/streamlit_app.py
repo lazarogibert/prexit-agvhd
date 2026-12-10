@@ -308,14 +308,50 @@ st.markdown(
     [data-testid="stSidebar"] * {
         color: #E2E8F0 !important;
     }
-    [data-testid="stSidebar"] input,
-    [data-testid="stSidebar"] [data-baseweb="select"] > div {
+    [data-testid="stSidebar"] [data-baseweb="select"] > div,
+    [data-testid="stSidebar"] [data-baseweb="input"] {
+        background-color: #1E293B !important;
+        border: 1px solid #334155 !important;
+        border-radius: 8px !important;
+    }
+    [data-testid="stSidebar"] [data-baseweb="select"] > div *,
+    [data-testid="stSidebar"] [data-baseweb="input"] * {
+        background-color: transparent !important;
+        color: #F8FAFC !important;
+    }
+    [data-testid="stSidebar"] input::placeholder {
+        color: #94A3B8 !important;
+        -webkit-text-fill-color: #94A3B8 !important;
+        opacity: 1 !important;
+    }
+    [data-testid="stSidebar"] [data-baseweb="select"] svg,
+    [data-testid="stSidebar"] [data-baseweb="input"] svg {
+        fill: #CBD5E1 !important;
+        color: #CBD5E1 !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stExpander"] details {
+        background-color: #111C33 !important;
+        border: 1px solid #334155 !important;
+        border-radius: 8px !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stExpander"] summary,
+    [data-testid="stSidebar"] [data-testid="stExpander"] summary:hover,
+    [data-testid="stSidebar"] [data-testid="stExpander"] details[open] > summary {
         background-color: #1E293B !important;
         color: #F8FAFC !important;
-        border-color: #334155 !important;
+        border-radius: 7px !important;
     }
-    [data-testid="stSidebar"] .stSlider > div > div > div > div {
-        background-color: #38BDF8 !important;
+    [data-testid="stSidebar"] [data-testid="stExpander"] summary * {
+        background-color: transparent !important;
+        color: #F8FAFC !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stExpander"] summary svg {
+        fill: #CBD5E1 !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stSliderThumbValue"] {
+        background-color: transparent !important;
+        color: #38BDF8 !important;
+        font-weight: 700 !important;
     }
     [data-testid="stVerticalBlockBorderWrapper"] {
         background-color: #FFFFFF;

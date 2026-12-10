@@ -40,13 +40,34 @@ def _wait_for_health(url: str, timeout_s: float = 30.0) -> None:
 
 
 CSS = """
-footer, .gradio-container > .main > .wrap > .gap > .form { display: none !important; }
-.gradio-container { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+html, body, gradio-app, .gradio-container, .main, .wrap {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+}
+footer { display: none !important; }
+#prexit-frame {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    z-index: 99999 !important;
+    background: #F4F7FA !important;
+}
 """
 
 with gr.Blocks() as demo:
     gr.HTML(
-        '<iframe src="/streamlit/" style="width:100vw; height:100vh; border:none; display:block;"></iframe>'
+        '<iframe id="prexit-frame" src="/streamlit/" allow="clipboard-read; clipboard-write"></iframe>'
     )
     with gr.Row(visible=False):
         btn = gr.Button("Init")
