@@ -1,5 +1,8 @@
-import asyncio
 import os
+
+os.environ["GRADIO_SSR_MODE"] = "false"
+
+import asyncio
 import subprocess
 import sys
 import time
@@ -36,6 +39,21 @@ def _wait_for_health(url: str, timeout_s: float = 30.0) -> None:
             time.sleep(0.4)
 
 
+CSS = """
+footer, .gradio-container > .main > .wrap > .gap > .form { display: none !important; }
+.gradio-container { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+"""
+
+with gr.Blocks() as demo:
+    gr.HTML(
+        '<iframe src="/streamlit/" style="width:100vw; height:100vh; border:none; display:block;"></iframe>'
+    )
+    with gr.Row(visible=False):
+        btn = gr.Button("Init")
+        out = gr.Textbox()
+        btn.click(fn=_zerogpu_register, outputs=out)
+
+
 def main():
     env = os.environ.copy()
     env["PYTHONPATH"] = "."
@@ -66,20 +84,12 @@ def main():
     _wait_for_health("http://127.0.0.1:8000/health")
     _wait_for_health("http://127.0.0.1:8501/streamlit/_stcore/health")
 
-    css = """
-    footer, .gradio-container > .main > .wrap > .gap > .form { display: none !important; }
-    .gradio-container { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
-    """
-    with gr.Blocks(css=css) as demo:
-        gr.HTML(
-            '<iframe src="/streamlit/" style="width:100vw; height:100vh; border:none; display:block;"></iframe>'
-        )
-        with gr.Row(visible=False):
-            btn = gr.Button("Init")
-            out = gr.Textbox()
-            btn.click(fn=_zerogpu_register, outputs=out)
-
-    demo.launch(server_name="0.0.0.0", server_port=7860, prevent_thread_lock=True)
+    demo.launch(
+        server_name="0.0.0.0",
+        server_port=7860,
+        css=CSS,
+        prevent_thread_lock=True,
+    )
 
     http_client = httpx.AsyncClient(base_url="http://127.0.0.1:8501", timeout=60.0)
     skip_headers = {
