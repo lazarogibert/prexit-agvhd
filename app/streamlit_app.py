@@ -308,16 +308,22 @@ st.markdown(
     [data-testid="stSidebar"] * {
         color: #E2E8F0 !important;
     }
-    [data-testid="stSidebar"] [data-baseweb="select"] > div,
-    [data-testid="stSidebar"] [data-baseweb="input"] {
+    [data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"],
+    [data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] div,
+    [data-testid="stSidebar"] [data-testid="stTextInputRootElement"],
+    [data-testid="stSidebar"] [data-testid="stTextInput"] [data-baseweb="input"],
+    [data-testid="stSidebar"] [data-testid="stTextInput"] [data-baseweb="base-input"],
+    [data-testid="stSidebar"] input,
+    [data-testid="stSidebar"] [data-testid="stTextInput"] button,
+    [data-testid="stSidebar"] [role="combobox"] {
         background-color: #1E293B !important;
+        color: #F8FAFC !important;
+        -webkit-text-fill-color: #F8FAFC !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"],
+    [data-testid="stSidebar"] [data-testid="stTextInputRootElement"] {
         border: 1px solid #334155 !important;
         border-radius: 8px !important;
-    }
-    [data-testid="stSidebar"] [data-baseweb="select"] > div *,
-    [data-testid="stSidebar"] [data-baseweb="input"] * {
-        background-color: transparent !important;
-        color: #F8FAFC !important;
     }
     [data-testid="stSidebar"] input::placeholder {
         color: #94A3B8 !important;
@@ -325,7 +331,8 @@ st.markdown(
         opacity: 1 !important;
     }
     [data-testid="stSidebar"] [data-baseweb="select"] svg,
-    [data-testid="stSidebar"] [data-baseweb="input"] svg {
+    [data-testid="stSidebar"] [data-testid="stTextInput"] svg {
+        background-color: transparent !important;
         fill: #CBD5E1 !important;
         color: #CBD5E1 !important;
     }
