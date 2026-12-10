@@ -1,0 +1,12 @@
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+*.zip
+.env
+.DS_Store
+Thumbs.db

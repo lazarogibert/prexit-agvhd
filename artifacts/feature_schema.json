@@ -1,0 +1,21 @@
+{
+  "existing_cols": [
+    "recipient_gender",
+    "disease",
+    "stem_cell_source"
+  ],
+  "new_cols": [
+    "recipient_age",
+    "donor_ABO",
+    "donor_age_below_35",
+    "donor_CMV",
+    "recipient_ABO",
+    "recipient_rh",
+    "recipient_CMV",
+    "recipient_body_mass",
+    "disease_group",
+    "HLA_mismatch",
+    "CD34_x1e6_per_kg",
+    "HLA_match"
+  ]
+}
