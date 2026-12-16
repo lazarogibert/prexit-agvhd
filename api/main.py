@@ -88,11 +88,18 @@ class AgentConsultRequest(BaseModel):
     message: str = Field(default="")
     chat_history: list[dict[str, str]] = Field(default_factory=list)
     mode: Literal["chat", "gray_zone_adjudication"] = Field(default="chat")
-    provider: Literal["groq", "gemini", "huggingface"] = Field(default="groq")
+    provider: Literal[
+        "gemma",
+        "gemma_31b",
+        "gemma_hf",
+        "local_onprem",
+        "groq",
+        "gemini",
+        "huggingface",
+    ] = Field(default="gemma")
     api_key: Optional[str] = Field(default=None)
     model_name: Optional[str] = Field(default=None)
     lang: Optional[Literal["es", "en"]] = Field(default=None)
-
 
 @app.get("/health")
 def health_check():

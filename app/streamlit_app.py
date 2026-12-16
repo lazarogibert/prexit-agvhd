@@ -27,14 +27,16 @@ I18N = {
         "gt_pos": "<b>Desenlace real:</b> Desarrolló EICH (II–IV)",
         "gt_neg": "<b>Desenlace real:</b> Sin EICH (II–IV)",
         "top_k_slider": "Estrategias de donante a evaluar",
-        "llm_expander": "🤖 Configuración Agente LLM (Gratis)",
-        "llm_provider": "Proveedor API",
+        "llm_expander": "🤖 Configuración Agente LLM (Open-Source / Gratis)",
+        "llm_provider": "Proveedor / Modelo",
         "llm_api_key": "API Key (opcional si ya está en entorno)",
+        "llm_hint_gemma": "Simula pesos abiertos Apache 2.0 (Gemma 4) vía API. Para uso con PHI real, desplegar en servidor local hospitalario.",
+        "llm_hint_local": "Conecta a Ollama/vLLM en red local (`http://127.0.0.1:11434/v1` o `LLM_BASE_URL`) sin salida de datos externos ni API Key.",
         "audit_expander": "🔍 Auditoría Técnica del Modelo",
         "audit_body": (
             "- **Arquitectura:** Transfer Learning Multi-Entrada con restricción de monotonicidad clínica (`ONNX`).\n"
-            "- **Calibración:** Mondrian Cross-Conformal (5-fold) con control asimétrico ($\\alpha_1 = 0.05$ sensibilidad, $\\alpha_0 = 0.10$ especificidad).\n"
-            "- **Explicabilidad:** Valores SHAP exactos sobre las 15 variables pre-trasplante."
+            "- **Calibración:** Platt/Logit monótona (Brier en test: `0.2198`, prevalencia cohorte BMTCH: `~60%`) + Mondrian Cross-Conformal asimétrico ($\\alpha_1 = 0.05$, $\\alpha_0 = 0.10$).\n"
+            "- **Explicabilidad y Agente:** Valores SHAP exactos sobre 15 variables y separación explícita entre evidencia del sistema y contexto general del LLM."
         ),
         "main_title": "### PREXIT-aGvHD · Evaluación Pre-Trasplante de Riesgo de EICH Agudo (Grados II–IV)",
         "main_sub": "Pre-transplant Risk, Explainability & Intervention Tuning for aGvHD · Estratificación conformal y selección óptima de donante",
@@ -112,6 +114,13 @@ I18N = {
         "comp_shap_title": "Impacto SHAP Comparativo: Original vs. Decisión Manual",
         "comp_shap_sub": "★ atributos modificados | Riesgo Original: {orig:.1f}% → Manual: {man:.1f}%",
         "comp_was": "antes:",
+        "agent_disclaimer_title": "⚠️ Aviso Clínico y Limitaciones del Asistente LLM",
+        "agent_disclaimer_body": (
+            "Las respuestas generadas por el Agente de Adjudicación y el Copiloto Conversacional utilizan un modelo de lenguaje (LLM) "
+            "que <b>puede cometer errores, omitir matices o malinterpretar contexto clínico</b>. Esta herramienta es estrictamente un soporte "
+            "informativo y <b>no constituye indicación médica</b>: toda decisión terapéutica o de selección de donante debe ser tomada exclusivamente "
+            "por un especialista en trasplante basándose en su conocimiento, criterio clínico y la historia completa del paciente."
+        ),
         "gz_title": "**⚖️ Agente de Adjudicación Clínica en Zona Gris**",
         "gz_cap_uncertain": "El paciente **{cid}** se encuentra en **Zona Gris ({prob:.1f}%)**. Este agente cruza automáticamente sus valores SHAP, los receptores históricos similares y los contrafactuales de donante para emitir un informe de comité.",
         "gz_cap_other": "El paciente **{cid}** tiene clasificación **{status}** ({prob:.1f}%). También podés ejecutar el informe integral de evidencia cruzada bajo demanda.",
@@ -161,14 +170,16 @@ I18N = {
         "gt_pos": "<b>Actual outcome:</b> Developed aGvHD (II–IV)",
         "gt_neg": "<b>Actual outcome:</b> No aGvHD (II–IV)",
         "top_k_slider": "Donor strategies to evaluate",
-        "llm_expander": "🤖 LLM Agent Settings (Free Tier)",
-        "llm_provider": "API Provider",
+        "llm_expander": "🤖 LLM Agent Settings (Open-Source / Free)",
+        "llm_provider": "Provider / Model",
         "llm_api_key": "API Key (optional if set in environment)",
+        "llm_hint_gemma": "Simulates open-weight Apache 2.0 (Gemma 4) via API. For real PHI, deploy on a local hospital server.",
+        "llm_hint_local": "Connects to local Ollama/vLLM (`http://127.0.0.1:11434/v1` or `LLM_BASE_URL`) with zero external data egress.",
         "audit_expander": "🔍 Model Technical Audit",
         "audit_body": (
             "- **Architecture:** Multi-Input Transfer Learning with clinical monotonicity constraints (`ONNX`).\n"
-            "- **Calibration:** 5-fold Cross-Conformal Mondrian with asymmetric error control ($\\alpha_1 = 0.05$ sensitivity, $\\alpha_0 = 0.10$ specificity).\n"
-            "- **Explainability:** Exact local SHAP values across all 15 pre-transplant features."
+            "- **Calibration:** Monotonic Platt/Logit scaling (test Brier: `0.2198`, BMTCH cohort prevalence: `~60%`) + Asymmetric Mondrian Cross-Conformal ($\\alpha_1 = 0.05$, $\\alpha_0 = 0.10$).\n"
+            "- **Explainability & Agent:** Exact local SHAP across 15 features with explicit separation between system evidence and general LLM context."
         ),
         "main_title": "### PREXIT-aGvHD · Pre-Transplant Acute GvHD (Grades II–IV) Risk Assessment",
         "main_sub": "Pre-transplant Risk, Explainability & Intervention Tuning for aGvHD · Conformal stratification and optimal donor selection",
@@ -246,6 +257,13 @@ I18N = {
         "comp_shap_title": "Comparative SHAP Impact: Original vs. Manual Decision",
         "comp_shap_sub": "★ modified attributes | Original Risk: {orig:.1f}% → Manual: {man:.1f}%",
         "comp_was": "was:",
+        "agent_disclaimer_title": "⚠️ Clinical Disclaimer & LLM Assistant Limitations",
+        "agent_disclaimer_body": (
+            "Outputs from the Adjudication Agent and Conversational Copilot rely on a Large Language Model (LLM) that "
+            "<b>can make mistakes, miss nuances, or misinterpret clinical context</b>. This tool is strictly for informational decision support "
+            "and <b>does not constitute medical advice</b>: every clinical and donor-selection decision must be made exclusively by a transplant "
+            "specialist based on their medical expertise, clinical judgment, and the full patient record."
+        ),
         "gz_title": "**⚖️ Gray-Zone Clinical Adjudication Agent**",
         "gz_cap_uncertain": "Patient **{cid}** is in the **Gray Zone ({prob:.1f}%)**. This agent automatically cross-references local SHAP values, similar historical recipients, and donor counterfactuals to generate a board report.",
         "gz_cap_other": "Patient **{cid}** is classified as **{status}** ({prob:.1f}%). You can also generate a full cross-evidence report on demand.",
@@ -972,20 +990,37 @@ with st.sidebar:
     with st.expander(t["llm_expander"], expanded=False):
         llm_provider = st.selectbox(
             t["llm_provider"],
-            options=["groq", "gemini", "huggingface"],
+            options=[
+                "gemma",
+                "gemma_31b",
+                "gemma_hf",
+                "groq",
+                "gemini",
+                "huggingface",
+                "local_onprem",
+            ],
             format_func=lambda x: {
+                "gemma": "Gemma 4 26B-A4B (Open-Source · Google AI)",
+                "gemma_31b": "Gemma 4 31B Dense (Open-Source · Google AI)",
+                "gemma_hf": "Gemma 4 26B-A4B (Hugging Face Router)",
                 "groq": "Groq (Llama 3.3 70B)",
                 "gemini": "Google AI Studio (Gemini 2.5 Flash)",
                 "huggingface": "Hugging Face Router (Qwen 2.5 72B)",
+                "local_onprem": "Servidor Local Hospitalario (Ollama / vLLM)",
             }[x],
             key="llm_provider",
         )
-        llm_api_key = st.text_input(
-            t["llm_api_key"],
-            type="password",
-            placeholder="gsk_... / AIza... / hf_...",
-            key="llm_api_key",
-        )
+        if llm_provider == "local_onprem":
+            st.caption(t["llm_hint_local"])
+        else:
+            if llm_provider.startswith("gemma"):
+                st.caption(t["llm_hint_gemma"])
+            llm_api_key = st.text_input(
+                t["llm_api_key"],
+                type="password",
+                placeholder="AIza... / hf_... / gsk_...",
+                key="llm_api_key",
+            )
 
     with st.expander(t["audit_expander"]):
         st.markdown(t["audit_body"])
@@ -1410,6 +1445,17 @@ with tab_agent:
     patient_chats = st.session_state["agent_chats"].setdefault(chat_bucket_key, [])
     display_cid = t["custom_case_opt"] if selected_id == custom_sentinel else selected_id
 
+    st.markdown(
+        f"""
+        <div style="background:#FFFBEB; border:1px solid #FCD34D; border-left:4px solid #D97706;
+                    border-radius:10px; padding:12px 16px; margin-bottom:14px; color:#78350F; font-size:0.86rem; line-height:1.45;">
+            <div style="font-weight:700; color:#92400E; margin-bottom:4px;">{t['agent_disclaimer_title']}</div>
+            {t['agent_disclaimer_body']}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    
     # Bloque A: Agente de Adjudicación en Zona Gris
     with st.container(border=True):
         gz_l, gz_r = st.columns([2.3, 1])
@@ -1441,11 +1487,11 @@ with tab_agent:
                         json={
                             "patient": base_patient_payload,
                             "mode": "gray_zone_adjudication",
-                            "provider": st.session_state.get("llm_provider", "groq"),
+                            "provider": st.session_state.get("llm_provider", "gemma"),
                             "api_key": st.session_state.get("llm_api_key") or None,
                             "lang": lang,
                         },
-                        timeout=60,
+                        timeout=90,
                     )
                     if r_gz.status_code != 200:
                         st.error(r_gz.json().get("detail", r_gz.text))
@@ -1515,11 +1561,11 @@ with tab_agent:
                                     for m in patient_chats[:-1]
                                 ],
                                 "mode": "chat",
-                                "provider": st.session_state.get("llm_provider", "groq"),
+                                "provider": st.session_state.get("llm_provider", "gemma"),
                                 "api_key": st.session_state.get("llm_api_key") or None,
                                 "lang": lang,
                             },
-                            timeout=60,
+                            timeout=90,
                         )
                         if r_chat.status_code != 200:
                             err_msg = r_chat.json().get("detail", r_chat.text)

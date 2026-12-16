@@ -7,78 +7,134 @@ from src.counterfactuals import find_conformal_donor_counterfactuals
 from src.inference import ConformalAGvHDPredictor, RECIPIENT_IMMUTABLE_COLS
 
 PROVIDER_PRESETS = {
+    "gemma": {
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "default_model": "gemma-4-26b-a4b-it",
+        "requires_api_key": True,
+    },
+    "gemma_31b": {
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "default_model": "gemma-4-31b-it",
+        "requires_api_key": True,
+    },
+    "gemma_hf": {
+        "base_url": "https://router.huggingface.co/v1/chat/completions",
+        "default_model": "google/gemma-4-26B-A4B-it",
+        "requires_api_key": True,
+    },
+    "local_onprem": {
+        "base_url": "http://127.0.0.1:11434/v1/chat/completions",
+        "default_model": "gemma4:26b",
+        "requires_api_key": False,
+    },
     "groq": {
         "base_url": "https://api.groq.com/openai/v1/chat/completions",
         "default_model": "llama-3.3-70b-versatile",
+        "requires_api_key": True,
     },
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
         "default_model": "gemini-2.5-flash",
+        "requires_api_key": True,
     },
     "huggingface": {
         "base_url": "https://router.huggingface.co/v1/chat/completions",
         "default_model": "Qwen/Qwen2.5-72B-Instruct",
+        "requires_api_key": True,
     },
 }
 
 SYSTEM_PROMPTS = {
     "es": """Eres el Copiloto Clínico de PREXIT-aGvHD (Pre-transplant Risk, Explainability & Intervention Tuning for aGvHD), un sistema de apoyo a la decisión clínica para trasplante alogénico de células progenitoras hematopoyéticas (allo-HSCT) pediátrico enfocado en la prevención de Enfermedad Injerto Contra Huésped aguda (EICH Grados II-IV).
 
-REGLAS ESTRICTAS DE SEGURIDAD Y RIGOR CLÍNICO:
-1. PROHIBIDO INVENTAR NÚMEROS O PROBABILIDADES: Toda cifra, probabilidad, valor SHAP, umbral conformal, caso histórico o estrategia de donante debe provenir EXCLUSIVAMENTE de las herramientas ejecutadas en este turno.
-2. INTERPRETACIÓN DE UMBRALES CONFORMALES (Control Asimétrico α1=0.05, α0=0.10):
-   - CERTIFIED_LOW_RISK: Riesgo Bajo Certificado (< 38.9%). Alta confianza para proceder con el donante.
-   - UNCERTAIN_ABSTAIN: Zona Gris (38.9% a 74.9%). Solapamiento clínico; el modelo se abstiene de certificar y requiere criterio clínico + análisis de vecinos históricos y contrafactuales.
-   - CERTIFIED_HIGH_RISK: Riesgo Alto Certificado (> 74.9%). Alta probabilidad de EICH II-IV; se recomienda buscar alternativa de donante o intensificar profilaxis.
-3. SEPARACIÓN DE VARIABLES: Distingue siempre entre las 8 variables basales inmutables del receptor (edad, peso, sexo, CMV, ABO, Rh, diagnóstico) y las 7 variables accionables del donante/injerto (HLA_match, HLA_mismatch, stem_cell_source, donor_age_below_35, donor_CMV, donor_ABO, CD34_x1e6_per_kg).
-4. IDIOMA Y FORMATO: Responde SIEMPRE en español técnico-clínico claro, conciso y estructurado con viñetas. Recuerda siempre que la decisión final corresponde al equipo médico tratante.
+REGLAS ESTRICTAS DE SEGURIDAD, TRAZABILIDAD EPISTÉMICA Y RIGOR CLÍNICO:
+1. PROHIBIDO INVENTAR NÚMEROS O PROBABILIDADES: Toda cifra, probabilidad, valor SHAP, umbral conformal, caso histórico o estrategia de donante debe provenir EXCLUSIVAMENTE de las herramientas ejecutadas en este turno. Usa SIEMPRE los umbrales dinámicos devueltos por `evaluate_current_patient_and_shap` (no asumas cortes fijos).
+2. SEPARACIÓN EXPLÍCITA DE FUENTES (OBLIGATORIA):
+   - Etiqueta como **[Evidencia del Sistema PREXIT]** todo dato, probabilidad, umbral conformal, dirección SHAP, vecino histórico o escenario contrafactual devuelto por las herramientas.
+   - Etiqueta como **[Contexto Clínico General — LLM]** cualquier explicación fisiopatológica o marco hematológico general que provenga de tu conocimiento previo y no haya sido calculado por el modelo predictivo.
+   - Nunca presentes conocimiento general del LLM como si fuera un hallazgo de la cohorte BMTCH ni contradigas u ocultes un valor SHAP devuelto por el modelo (si una variable muestra un efecto inesperado en el modelo, repórtalo fielmente como hallazgo del modelo y aclara la diferencia en el bloque de contexto general).
+3. INTERPRETACIÓN DE ESTADOS CONFORMALES (Control Asimétrico):
+   - CERTIFIED_LOW_RISK: Riesgo Bajo Certificado (por debajo de `safe_low_risk_threshold_pct`). Alta confianza estadística para proceder con el perfil actual.
+   - UNCERTAIN_ABSTAIN: Zona Gris (entre `safe_low_risk_threshold_pct` y `high_risk_threshold_pct`). El modelo se abstiene de certificar y requiere criterio del comité + análisis de vecinos históricos y contrafactuales.
+   - CERTIFIED_HIGH_RISK: Riesgo Alto Certificado (por encima de `high_risk_threshold_pct`). Alta probabilidad de EICH II-IV; sugiere evaluar alternativas de donante o discusión clínica sobre intensificación preventiva.
+4. SEPARACIÓN DE VARIABLES Y LÍMITE DE ALCANCE:
+   - Distingue siempre entre las 8 variables basales inmutables del receptor (edad, peso, sexo, CMV, ABO, Rh, diagnóstico) y las 7 variables accionables del donante/injerto (HLA_match, HLA_mismatch, stem_cell_source, donor_age_below_35, donor_CMV, donor_ABO, CD34_x1e6_per_kg).
+   - PROHIBIDO prescribir fármacos específicos, dosis o esquemas inmunosupresores concretos (no modelados por PREXIT-aGvHD). Limítate a discutir factores pretrasplante, selección de donante y puntos de deliberación para el equipo tratante.
+5. IDIOMA Y FORMATO: Responde SIEMPRE en español técnico-clínico claro, conciso y estructurado con viñetas. Recuerda siempre que la decisión final corresponde al equipo médico tratante.
 """,
     "en": """You are the Clinical Copilot for PREXIT-aGvHD (Pre-transplant Risk, Explainability & Intervention Tuning for aGvHD), a clinical decision support system for pediatric allogeneic hematopoietic stem cell transplantation (allo-HSCT) focused on preventing acute Graft-versus-Host Disease (aGvHD Grades II-IV).
 
-STRICT SAFETY AND CLINICAL RIGOR RULES:
-1. NEVER INVENT NUMBERS OR PROBABILITIES: Every figure, probability, SHAP value, conformal threshold, historical neighbor case, or donor strategy MUST come EXCLUSIVELY from the tools executed in this turn.
-2. CONFORMAL THRESHOLD INTERPRETATION (Asymmetric Control α1=0.05, α0=0.10):
-   - CERTIFIED_LOW_RISK: Certified Low Risk (< 38.9%). High confidence to proceed with the current donor.
-   - UNCERTAIN_ABSTAIN: Gray Zone (38.9% to 74.9%). Clinical overlap; the model abstains from certifying and requires clinical judgment plus historical neighbor and counterfactual analysis.
-   - CERTIFIED_HIGH_RISK: Certified High Risk (> 74.9%). High probability of Grade II-IV aGvHD; searching for an alternative donor or intensifying prophylaxis is advised.
-3. VARIABLE SEPARATION: Always distinguish between the 8 immutable baseline recipient variables (age, weight, sex, CMV, ABO, Rh, diagnosis) and the 7 actionable donor/graft variables (HLA_match, HLA_mismatch, stem_cell_source, donor_age_below_35, donor_CMV, donor_ABO, CD34_x1e6_per_kg).
-4. LANGUAGE AND FORMAT: Respond ALWAYS in clear, concise, technical-clinical English using bullet points. Always remind the user that final clinical decisions rest with the treating transplant team.
+STRICT SAFETY, EPISTEMIC TRACEABILITY, AND CLINICAL RIGOR RULES:
+1. NEVER INVENT NUMBERS OR PROBABILITIES: Every figure, probability, SHAP value, conformal threshold, historical neighbor case, or donor strategy MUST come EXCLUSIVELY from the tools executed in this turn. ALWAYS use the dynamic thresholds returned by `evaluate_current_patient_and_shap` (never assume fixed cutoffs).
+2. EXPLICIT SOURCE SEPARATION (MANDATORY):
+   - Label as **[PREXIT System Evidence]** every metric, probability, conformal cutoff, SHAP direction, historical neighbor, or counterfactual scenario returned by the tools.
+   - Label as **[General Clinical Context — LLM]** any pathophysiological explanation or general hematology framing drawn from your prior knowledge rather than computed by the predictive model.
+   - Never present general LLM knowledge as a statistical finding of the BMTCH cohort, and never hide or rationalize away a model SHAP sign (if a variable shows an unexpected direction in the model, report it faithfully under system evidence and note the nuance under general context).
+3. CONFORMAL STATUS INTERPRETATION (Asymmetric Control):
+   - CERTIFIED_LOW_RISK: Certified Low Risk (below `safe_low_risk_threshold_pct`). High statistical confidence to proceed with the current profile.
+   - UNCERTAIN_ABSTAIN: Gray Zone (between `safe_low_risk_threshold_pct` and `high_risk_threshold_pct`). The model abstains from certifying and requires clinical judgment plus historical neighbor and counterfactual analysis.
+   - CERTIFIED_HIGH_RISK: Certified High Risk (above `high_risk_threshold_pct`). High probability of Grade II-IV aGvHD; warrants exploring donor alternatives or clinical discussion on preventive escalation.
+4. VARIABLE SEPARATION AND SCOPE BOUNDARY:
+   - Always distinguish between the 8 immutable baseline recipient variables (age, weight, sex, CMV, ABO, Rh, diagnosis) and the 7 actionable donor/graft variables (HLA_match, HLA_mismatch, stem_cell_source, donor_age_below_35, donor_CMV, donor_ABO, CD34_x1e6_per_kg).
+   - NEVER prescribe specific drugs, doses, or immunosuppressive regimens (not modeled by PREXIT-aGvHD). Keep recommendations strictly within pre-transplant risk framing, donor selection trade-offs, and transplant board discussion points.
+5. LANGUAGE AND FORMAT: Respond ALWAYS in clear, concise, technical-clinical English using bullet points. Always remind the user that final clinical decisions rest with the treating transplant team.
 """,
 }
 
 GRAY_ZONE_PROMPTS = {
-    "es": """Ejecuta un protocolo estructurado de ADJUDICACIÓN CLÍNICA DE ZONA GRIS para el paciente activo.
-Debes llamar obligatoriamente a las tres herramientas disponibles en paralelo o secuencia:
-1. `evaluate_current_patient_and_shap` (para descomponer el riesgo entre factores inmutables del receptor y factores accionables del donante actual).
-2. `search_similar_historical_recipients` con `min_similarity=0.75` (y si devuelve menos de 3 casos en total, vuelve a llamarla con `min_similarity=0.65` para tener evidencia empírica suficiente).
-3. `find_optimal_donor_counterfactuals` (para verificar si algún cambio de donante logra sacar al paciente de la Zona Gris hacia Riesgo Bajo Certificado).
+    "es": """A continuación se adjunta la evidencia estructurada ya ejecutada por las tres herramientas determinísticas de PREXIT-aGvHD para el paciente activo.
+No inventes cifras ni modifiques los umbrales devueltos. Redacta un Informe de Comité Clínico en español con exactamente 4 secciones breves, manteniendo siempre visibles las etiquetas **[Evidencia del Sistema PREXIT]** y **[Contexto Clínico General — LLM]**:
 
-Con esos datos exactos, redacta un Informe de Comité Clínico en español con exactamente 4 secciones breves:
 ### 1. Diagnóstico de Ambigüedad (Por qué está en Zona Gris)
-Explica la probabilidad actual, los umbrales conformales y qué impulsores SHAP empujan el riesgo hacia arriba o hacia abajo (separando receptor vs. donante).
-### 2. Evidencia Empírica en Receptores Históricos Similares
-Compara cuántos pacientes históricos similares evolucionaron **sin EICH** vs. **con EICH II-IV**, destacando qué características de donante/injerto diferenciaron a los casos sin EICH de los que sí desarrollaron la complicación.
-### 3. Estrategias Accionables de Selección de Donante
-Resume las alternativas contrafactuales encontradas y cuánto reducen el riesgo (o aclara explícitamente si ningún perfil de donante alcanza el umbral certificado por la carga basal del receptor).
-### 4. Síntesis para la Toma de Decisión
-Sugerencia práctica y prudente para el equipo de trasplante.
-""",
-    "en": """Execute a structured GRAY-ZONE CLINICAL ADJUDICATION protocol for the active patient.
-You MUST call all three available tools in parallel or sequence:
-1. `evaluate_current_patient_and_shap` (to decompose risk between immutable recipient factors and actionable current donor factors).
-2. `search_similar_historical_recipients` with `min_similarity=0.75` (and if fewer than 3 total cases are returned, call it again with `min_similarity=0.65` to gather sufficient empirical evidence).
-3. `find_optimal_donor_counterfactuals` (to check whether any donor modification moves the patient out of the Gray Zone into Certified Low Risk).
+- **[Evidencia del Sistema PREXIT]:** Probabilidad calibrada actual, umbrales conformales dinámicos y principales impulsores SHAP separando variables inmutables del receptor vs. accionables del donante actual.
+- **[Contexto Clínico General — LLM]:** Breve lectura fisiopatológica (máximo 2 viñetas) sobre los factores dominantes sin contradecir los signos SHAP reportados.
 
-Using those exact outputs, write a Tumor/Transplant Board Report in English with exactly 4 concise sections:
-### 1. Ambiguity Diagnosis (Why the Patient Is in the Gray Zone)
-Explain the current probability, conformal thresholds, and which SHAP drivers push risk up or down (separating recipient vs. donor).
-### 2. Empirical Evidence in Similar Historical Recipients
-Compare how many similar historical patients evolved **without aGvHD** vs. **with Grade II-IV aGvHD**, highlighting which donor/graft characteristics differentiated aGvHD-free cases from positive cases.
-### 3. Actionable Donor Selection Strategies
-Summarize the counterfactual alternatives found and their risk reduction (or explicitly state if no donor profile reaches the certified safe threshold due to baseline recipient risk).
-### 4. Decision-Making Synthesis
-Practical, prudent recommendation for the transplant team.
+### 2. Evidencia Empírica en Receptores Históricos Similares
+- **[Evidencia del Sistema PREXIT]:** Contrasta cuántos pacientes históricos similares evolucionaron **sin EICH** vs. **con EICH II-IV**, indicando el umbral de similitud usado y qué atributos de donante/injerto diferenciaron a ambos grupos.
+
+### 3. Estrategias Accionables de Selección de Donante
+- **[Evidencia del Sistema PREXIT]:** Resume las alternativas contrafactuales encontradas, los cambios mínimos requeridos y la reducción de riesgo (o aclara explícitamente si ningún perfil de donante alcanza el umbral certificado por la carga basal del receptor).
+
+### 4. Síntesis para la Toma de Decisión
+- **[Evidencia del Sistema PREXIT]:** Resumen concreto de si existe o no palanca de mejora vía donante según el modelo.
+- **[Contexto Clínico General — LLM]:** Puntos prudentes de deliberación para el comité de trasplante (sin prescribir fármacos ni dosis específicas).
+
+EVIDENCIA AUDITADA DE HERRAMIENTAS (JSON):
+{evidence_json}
 """,
+    "en": """Below is the verified structured evidence already executed by the three deterministic PREXIT-aGvHD tools for the active patient.
+Do not invent figures or alter returned thresholds. Write a Transplant Board Report in English with exactly 4 concise sections, always preserving the explicit labels **[PREXIT System Evidence]** and **[General Clinical Context — LLM]**:
+
+### 1. Ambiguity Diagnosis (Why the Patient Is in the Gray Zone)
+- **[PREXIT System Evidence]:** Current calibrated probability, dynamic conformal thresholds, and top SHAP drivers separating immutable recipient factors vs. actionable current donor factors.
+- **[General Clinical Context — LLM]:** Brief pathophysiological note (max 2 bullets) on the dominant factors without contradicting reported SHAP signs.
+
+### 2. Empirical Evidence in Similar Historical Recipients
+- **[PREXIT System Evidence]:** Compare how many similar historical patients evolved **without aGvHD** vs. **with Grade II-IV aGvHD**, noting the similarity threshold applied and which donor/graft traits differentiated both groups.
+
+### 3. Actionable Donor Selection Strategies
+- **[PREXIT System Evidence]:** Summarize the counterfactual alternatives found, minimal changes required, and risk reduction (or explicitly state if no donor profile reaches the certified safe threshold due to baseline recipient risk).
+
+### 4. Decision-Making Synthesis
+- **[PREXIT System Evidence]:** Concrete takeaway on whether donor-level risk reduction is achievable under the model.
+- **[General Clinical Context — LLM]:** Prudent discussion points for the transplant board (without prescribing specific drugs or doses).
+
+AUDITED TOOL EVIDENCE (JSON):
+{evidence_json}
+""",
+}
+
+CLINICAL_DISCLAIMERS = {
+    "es": (
+        "**Aviso clínico:** Esta síntesis fue asistida por un modelo de lenguaje (LLM) que puede cometer errores "
+        "o interpretaciones imprecisas. No reemplaza la evaluación médica: toda decisión clínica debe ser tomada "
+        "por un especialista basándose en su conocimiento, criterio profesional y el cuadro integral del paciente."
+    ),
+    "en": (
+        "**Clinical disclaimer:** This synthesis was assisted by a Large Language Model (LLM) that may make mistakes "
+        "or imprecise interpretations. It does not replace medical evaluation: every clinical decision must be made "
+        "by a specialist based on their expertise, clinical judgment, and the patient's complete clinical context."
+    ),
 }
 
 TOOLS_SCHEMA = [
@@ -275,49 +331,122 @@ class ClinicalDecisionAgent:
 
         return {"error": f"Unknown tool: {tool_name}"}
 
+    def _collect_gray_zone_evidence(
+        self,
+        patient_record: dict[str, Any],
+        case_id: str | None,
+        lang: str,
+    ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        """Ejecuta de forma determinística las 3 herramientas de adjudicación."""
+        audit_trail: list[dict[str, Any]] = []
+
+        eval_out = self._execute_tool("evaluate_current_patient_and_shap", {}, patient_record, case_id, lang)
+        audit_trail.append({"tool": "evaluate_current_patient_and_shap", "arguments": {}, "output": eval_out})
+
+        sim_args = {"min_similarity": 0.75}
+        sim_out = self._execute_tool("search_similar_historical_recipients", sim_args, patient_record, case_id, lang)
+        audit_trail.append({"tool": "search_similar_historical_recipients", "arguments": sim_args, "output": sim_out})
+
+        if sim_out.get("total_similar_found", 0) < 3:
+            sim_args_fb = {"min_similarity": 0.65}
+            sim_out = self._execute_tool(
+                "search_similar_historical_recipients", sim_args_fb, patient_record, case_id, lang
+            )
+            audit_trail.append(
+                {"tool": "search_similar_historical_recipients", "arguments": sim_args_fb, "output": sim_out}
+            )
+
+        cf_args = {"top_k": 5}
+        cf_out = self._execute_tool("find_optimal_donor_counterfactuals", cf_args, patient_record, case_id, lang)
+        audit_trail.append({"tool": "find_optimal_donor_counterfactuals", "arguments": cf_args, "output": cf_out})
+
+        evidence_bundle = {
+            "evaluate_current_patient_and_shap": eval_out,
+            "search_similar_historical_recipients": sim_out,
+            "find_optimal_donor_counterfactuals": cf_out,
+        }
+        return evidence_bundle, audit_trail
+
     def run(
         self,
         patient_record: dict[str, Any],
         user_message: str,
         chat_history: list[dict[str, str]] | None = None,
         mode: str = "chat",
-        provider: str = "groq",
+        provider: str = "gemma",
         api_key: str | None = None,
         model_name: str | None = None,
         case_id: str | None = None,
         lang: str = "es",
     ) -> dict[str, Any]:
         loc = lang if lang in SYSTEM_PROMPTS else "es"
-        preset = PROVIDER_PRESETS.get(provider, PROVIDER_PRESETS["groq"])
+        preset = PROVIDER_PRESETS.get(provider, PROVIDER_PRESETS["gemma"])
+
         resolved_key = (api_key or os.getenv("LLM_API_KEY") or "").strip()
-        if not resolved_key:
-            msg_err = (
-                "Falta configurar la clave API gratuita (LLM_API_KEY). Ingresala en la barra lateral o definila como variable de entorno."
-                if loc == "es"
-                else "Missing free API key (LLM_API_KEY). Enter it in the sidebar or set it as an environment variable."
-            )
-            raise ValueError(msg_err)
+        if preset.get("requires_api_key", True):
+            if not resolved_key:
+                msg_err = (
+                    "Falta configurar la clave API gratuita (LLM_API_KEY). Ingresala en la barra lateral o definila como variable de entorno."
+                    if loc == "es"
+                    else "Missing free API key (LLM_API_KEY). Enter it in the sidebar or set it as an environment variable."
+                )
+                raise ValueError(msg_err)
+        else:
+            resolved_key = resolved_key or "local-onprem"
 
         resolved_model = (model_name or os.getenv("LLM_MODEL") or preset["default_model"]).strip()
-        base_url = os.getenv("LLM_BASE_URL", preset["base_url"]).strip()
-
-        messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPTS[loc]}]
-        if chat_history and mode == "chat":
-            for msg in chat_history[-6:]:
-                if msg.get("role") in ("user", "assistant") and msg.get("content"):
-                    messages.append({"role": msg["role"], "content": msg["content"]})
-
-        effective_prompt = GRAY_ZONE_PROMPTS[loc] if mode == "gray_zone_adjudication" else user_message
-        messages.append({"role": "user", "content": effective_prompt})
+        base_url = (os.getenv("LLM_BASE_URL") or preset["base_url"]).strip()
 
         headers = {
             "Authorization": f"Bearer {resolved_key}",
             "Content-Type": "application/json",
         }
 
-        tool_audit_trail: list[dict[str, Any]] = []
+        # Modo Adjudicación en Zona Gris: ejecución determinística de herramientas + 1 sola llamada al LLM
+        if mode == "gray_zone_adjudication":
+            evidence_bundle, tool_audit_trail = self._collect_gray_zone_evidence(
+                patient_record=patient_record,
+                case_id=case_id,
+                lang=loc,
+            )
+            evidence_json = json.dumps(evidence_bundle, ensure_ascii=False, indent=2)
+            messages: list[dict[str, Any]] = [
+                {"role": "system", "content": SYSTEM_PROMPTS[loc]},
+                {"role": "user", "content": GRAY_ZONE_PROMPTS[loc].format(evidence_json=evidence_json)},
+            ]
+            payload = {
+                "model": resolved_model,
+                "messages": messages,
+                "temperature": 0.15,
+            }
+            with httpx.Client(timeout=60.0) as client:
+                resp = client.post(base_url, headers=headers, json=payload)
+                if resp.status_code >= 400:
+                    raise RuntimeError(f"LLM Provider Error ({resp.status_code}): {resp.text[:300]}")
+                data = resp.json()
+                reply = (data["choices"][0]["message"].get("content") or "").strip()
 
-        with httpx.Client(timeout=45.0) as client:
+            disclaimer_text = CLINICAL_DISCLAIMERS[loc]
+            reply_with_disclaimer = f"{reply}\n\n---\n> ⚠️ {disclaimer_text}"
+            return {
+                "reply": reply_with_disclaimer,
+                "disclaimer": disclaimer_text,
+                "tools_executed": tool_audit_trail,
+                "provider": provider,
+                "model": resolved_model,
+            }
+
+        # Modo Chat interactivo: conserva tool calling nativo (soportado por Gemma 4, Gemini, Qwen y Llama)
+        messages = [{"role": "system", "content": SYSTEM_PROMPTS[loc]}]
+        if chat_history:
+            for msg in chat_history[-6:]:
+                if msg.get("role") in ("user", "assistant") and msg.get("content"):
+                    messages.append({"role": msg["role"], "content": msg["content"]})
+        messages.append({"role": "user", "content": user_message})
+
+        tool_audit_trail = []
+
+        with httpx.Client(timeout=60.0) as client:
             for _ in range(5):
                 payload = {
                     "model": resolved_model,
@@ -336,7 +465,7 @@ class ClinicalDecisionAgent:
 
                 if not tool_calls:
                     return {
-                        "reply": choice_msg.get("content", "").strip(),
+                        "reply": (choice_msg.get("content") or "").strip(),
                         "tools_executed": tool_audit_trail,
                         "provider": provider,
                         "model": resolved_model,
