@@ -17,6 +17,16 @@ RECIPIENT_IMMUTABLE_COLS = [
     "disease_group",
 ]
 
+DONOR_ACTIONABLE_COLS = [
+    "HLA_match",
+    "HLA_mismatch",
+    "stem_cell_source",
+    "donor_age_below_35",
+    "donor_CMV",
+    "donor_ABO",
+    "CD34_x1e6_per_kg",
+]
+
 FEATURE_LABELS = {
     "es": {
         "HLA_match": "Compatibilidad HLA",
@@ -187,6 +197,14 @@ class ConformalAGvHDPredictor:
                         rec_copy["case_id"] = rec.get("case_id") or f"BMTCH-TEST-{idx:02d}"
                         self.labeled_cohort.append(rec_copy)
 
+        # Rango de CD34+ calculado exclusivamente sobre la cohorte histórica de entrenamiento
+        cd34_vals = [
+            float(r["CD34_x1e6_per_kg"])
+            for r in self.labeled_cohort
+            if r.get("CD34_x1e6_per_kg") is not None
+        ]
+        self.cd34_range = max(max(cd34_vals) - min(cd34_vals), 1.0) if len(cd34_vals) >= 2 else 45.0
+
         bg_path = self.artifacts_dir / "background_data.json"
         if bg_path.exists():
             with open(bg_path, "r", encoding="utf-8") as f:
@@ -297,15 +315,74 @@ class ConformalAGvHDPredictor:
                     return False
         return True
 
+    def _compute_gower_similarity(self, rec_a: dict, rec_b: dict, cols: list[str]) -> float:
+        if not cols:
+            return 0.0
+        dists = []
+        for col in cols:
+            v_curr = rec_a[col]
+            v_hist = rec_b[col]
+            if col == "recipient_age":
+                dists.append(min(1.0, abs(float(v_curr) - float(v_hist)) / 25.0))
+            elif col == "recipient_body_mass":
+                dists.append(min(1.0, abs(float(v_curr) - float(v_hist)) / 97.0))
+            elif col == "HLA_match":
+                dists.append(min(1.0, abs(float(v_curr) - float(v_hist)) / 0.3))
+            elif col == "CD34_x1e6_per_kg":
+                dists.append(min(1.0, abs(float(v_curr) - float(v_hist)) / self.cd34_range))
+            else:
+                dists.append(0.0 if str(v_curr) == str(v_hist) else 1.0)
+        return 1.0 - (sum(dists) / len(dists))
+
+    def _format_case_summaries(self, hist: dict, loc: str) -> tuple[str, str]:
+        val_map = VALUE_LABELS[loc]
+        hla_str = val_map["HLA_match"].get(round(float(hist["HLA_match"]), 1), str(hist["HLA_match"]))
+        src_str = val_map["stem_cell_source"].get(hist["stem_cell_source"], hist["stem_cell_source"])
+        diag_str = val_map["disease"].get(hist["disease"], hist["disease"])
+        cmv_r_str = "CMV+" if hist["recipient_CMV"] == "present" else "CMV-"
+        cmv_d_str = "CMV+" if hist["donor_CMV"] == "present" else "CMV-"
+        rh_sym = "+" if hist["recipient_rh"] == "plus" else "-"
+        sex_short = "M" if hist["recipient_gender"] == "male" else "F"
+
+        if loc == "es":
+            age_d_str = "Donante <35a" if hist["donor_age_below_35"] == "yes" else "Donante ≥35a"
+            rec_sum = (
+                f"{diag_str} · {float(hist['recipient_age']):.1f}a · {float(hist['recipient_body_mass']):.0f}kg · "
+                f"{sex_short} · {cmv_r_str} · {hist['recipient_ABO']}{rh_sym}"
+            )
+            don_sum = (
+                f"HLA {hla_str} · {src_str} · {age_d_str} · {cmv_d_str} · "
+                f"ABO {hist['donor_ABO']} · CD34+ {float(hist['CD34_x1e6_per_kg']):.1f}"
+            )
+        else:
+            age_d_str = "Donor <35y" if hist["donor_age_below_35"] == "yes" else "Donor ≥35y"
+            rec_sum = (
+                f"{diag_str} · {float(hist['recipient_age']):.1f}y · {float(hist['recipient_body_mass']):.0f}kg · "
+                f"{sex_short} · {cmv_r_str} · {hist['recipient_ABO']}{rh_sym}"
+            )
+            don_sum = (
+                f"HLA {hla_str} · {src_str} · {age_d_str} · {cmv_d_str} · "
+                f"ABO {hist['donor_ABO']} · CD34+ {float(hist['CD34_x1e6_per_kg']):.1f}"
+            )
+        return rec_sum, don_sum
+
+    @staticmethod
+    def _resolve_recipient_cols(selected_features: list[str] | None) -> list[str]:
+        if not selected_features:
+            return list(RECIPIENT_IMMUTABLE_COLS)
+        valid = [c for c in dict.fromkeys(selected_features) if c in RECIPIENT_IMMUTABLE_COLS]
+        return valid if valid else list(RECIPIENT_IMMUTABLE_COLS)
+
     def find_similar_recipients(
         self,
         patient_record: dict,
         min_similarity: float = 0.75,
+        selected_features: list[str] | None = None,
         exclude_case_id: str | None = None,
         lang: str = "es",
     ) -> dict:
         loc = lang if lang in VALUE_LABELS else "es"
-        val_map = VALUE_LABELS[loc]
+        active_cols = self._resolve_recipient_cols(selected_features)
         no_agvhd_cases = []
         yes_agvhd_cases = []
 
@@ -315,36 +392,14 @@ class ConformalAGvHDPredictor:
             if self._is_identical_record(patient_record, hist):
                 continue
 
-            dists = []
-            for col in RECIPIENT_IMMUTABLE_COLS:
-                v_curr = patient_record[col]
-                v_hist = hist[col]
-                if col == "recipient_age":
-                    dists.append(min(1.0, abs(float(v_curr) - float(v_hist)) / 25.0))
-                elif col == "recipient_body_mass":
-                    dists.append(min(1.0, abs(float(v_curr) - float(v_hist)) / 97.0))
-                else:
-                    dists.append(0.0 if str(v_curr) == str(v_hist) else 1.0)
-
-            similarity = 1.0 - (sum(dists) / len(dists))
+            similarity = self._compute_gower_similarity(patient_record, hist, active_cols)
             if similarity >= min_similarity:
-                hla_str = val_map["HLA_match"].get(round(float(hist["HLA_match"]), 1), str(hist["HLA_match"]))
-                src_str = val_map["stem_cell_source"].get(hist["stem_cell_source"], hist["stem_cell_source"])
-                diag_str = val_map["disease"].get(hist["disease"], hist["disease"])
-                cmv_d_str = "CMV+" if hist["donor_CMV"] == "present" else "CMV-"
-
-                if loc == "es":
-                    age_d_str = "Donante <35a" if hist["donor_age_below_35"] == "yes" else "Donante ≥35a"
-                    rec_sum = f"{diag_str} · {float(hist['recipient_age']):.1f}a · {float(hist['recipient_body_mass']):.0f}kg"
-                else:
-                    age_d_str = "Donor <35y" if hist["donor_age_below_35"] == "yes" else "Donor ≥35y"
-                    rec_sum = f"{diag_str} · {float(hist['recipient_age']):.1f}y · {float(hist['recipient_body_mass']):.0f}kg"
-
+                rec_sum, don_sum = self._format_case_summaries(hist, loc)
                 item = {
                     "case_id": hist["case_id"],
                     "similarity_pct": round(similarity * 100.0, 1),
                     "recipient_summary": rec_sum,
-                    "donor_summary": f"HLA {hla_str} · {src_str} · {age_d_str} · {cmv_d_str} · CD34+ {float(hist['CD34_x1e6_per_kg']):.1f}",
+                    "donor_summary": don_sum,
                 }
                 if int(hist["ground_truth_agvhd"]) == 0:
                     no_agvhd_cases.append(item)
@@ -357,6 +412,7 @@ class ConformalAGvHDPredictor:
         total_found = len(no_agvhd_cases) + len(yes_agvhd_cases)
         return {
             "min_similarity_pct": round(min_similarity * 100.0, 1),
+            "selected_features": active_cols,
             "total_similar_found": total_found,
             "cohort_pool_size": len(self.labeled_cohort),
             "no_agvhd": {
@@ -369,6 +425,95 @@ class ConformalAGvHDPredictor:
                 "pct": round((len(yes_agvhd_cases) / total_found) * 100.0, 1) if total_found else 0.0,
                 "cases": yes_agvhd_cases,
             },
+        }
+
+    def evaluate_empirical_support(
+        self,
+        patient_record: dict,
+        min_recipient_sim: float = 0.75,
+        min_donor_sim: float = 0.75,
+        selected_recipient_features: list[str] | None = None,
+        exclude_case_id: str | None = None,
+        lang: str = "es",
+    ) -> dict:
+        """
+        Evalúa el soporte empírico de una pareja (receptor actual + donante simulado)
+        calculando por separado la similitud de receptor y la similitud de donante
+        frente a los casos históricos de entrenamiento.
+        """
+        loc = lang if lang in VALUE_LABELS else "es"
+        active_rec_cols = self._resolve_recipient_cols(selected_recipient_features)
+        points = []
+
+        for hist in self.labeled_cohort:
+            if exclude_case_id and hist.get("case_id") == exclude_case_id:
+                continue
+            if self._is_identical_record(patient_record, hist):
+                continue
+
+            rec_sim = self._compute_gower_similarity(patient_record, hist, active_rec_cols)
+            don_sim = self._compute_gower_similarity(patient_record, hist, DONOR_ACTIONABLE_COLS)
+            in_quadrant = (rec_sim >= min_recipient_sim) and (don_sim >= min_donor_sim)
+            rec_sum, don_sum = self._format_case_summaries(hist, loc)
+
+            points.append({
+                "case_id": hist["case_id"],
+                "recipient_similarity_pct": round(rec_sim * 100.0, 1),
+                "donor_similarity_pct": round(don_sim * 100.0, 1),
+                "outcome": int(hist["ground_truth_agvhd"]),
+                "in_support_quadrant": in_quadrant,
+                "recipient_summary": rec_sum,
+                "donor_summary": don_sum,
+            })
+
+        supported = [p for p in points if p["in_support_quadrant"]]
+        supported.sort(
+            key=lambda x: (
+                min(x["recipient_similarity_pct"], x["donor_similarity_pct"]),
+                x["recipient_similarity_pct"] + x["donor_similarity_pct"],
+            ),
+            reverse=True,
+        )
+
+        n_sup = len(supported)
+        n_no = sum(1 for p in supported if p["outcome"] == 0)
+        n_yes = n_sup - n_no
+
+        if n_sup == 0:
+            support_level = "none"
+        elif n_sup <= 2:
+            support_level = "low"
+        elif n_sup <= 5:
+            support_level = "moderate"
+        else:
+            support_level = "high"
+
+        closest_overall = (
+            max(
+                points,
+                key=lambda x: (
+                    min(x["recipient_similarity_pct"], x["donor_similarity_pct"]),
+                    x["recipient_similarity_pct"] + x["donor_similarity_pct"],
+                ),
+            )
+            if points
+            else None
+        )
+
+        return {
+            "min_recipient_sim_pct": round(min_recipient_sim * 100.0, 1),
+            "min_donor_sim_pct": round(min_donor_sim * 100.0, 1),
+            "selected_recipient_features": active_rec_cols,
+            "cohort_pool_size": len(self.labeled_cohort),
+            "support_level": support_level,
+            "total_in_quadrant": n_sup,
+            "no_agvhd_count": n_no,
+            "no_agvhd_pct": round((n_no / n_sup) * 100.0, 1) if n_sup else 0.0,
+            "yes_agvhd_count": n_yes,
+            "yes_agvhd_pct": round((n_yes / n_sup) * 100.0, 1) if n_sup else 0.0,
+            "closest_overall": closest_overall,
+            "supported_cases": supported,
+            "all_points": points,
         }
 
     def explain_patient_shap(self, patient_record: dict, n_permutations: int = 10, lang: str = "es") -> dict:

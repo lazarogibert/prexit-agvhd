@@ -5,7 +5,11 @@ from typing import Any
 import httpx
 import pandas as pd
 from src.counterfactuals import find_conformal_donor_counterfactuals
-from src.inference import ConformalAGvHDPredictor, RECIPIENT_IMMUTABLE_COLS
+from src.inference import (
+    ConformalAGvHDPredictor,
+    FEATURE_LABELS,
+    RECIPIENT_IMMUTABLE_COLS,
+)
 
 PROVIDER_PRESETS = {
     "gemma": {
@@ -120,21 +124,22 @@ SYSTEM_PROMPTS = {
     "es": """Eres el Copiloto Clínico de PREXIT-aGvHD, un sistema de apoyo a la decisión clínica para trasplante alogénico de progenitores hematopoyéticos (allo-HSCT) pediátrico enfocado en la prevención de Enfermedad Injerto Contra Huésped aguda (EICH Grados II–IV).
 
 REGLAS ESTRICTAS DE SEGURIDAD, TRAZABILIDAD EPISTÉMICA Y REDACCIÓN CLÍNICA:
-1. PROHIBIDO INVENTAR CIFRAS: Toda probabilidad, umbral conformal, aporte SHAP, conteo de casos históricos o estrategia de donante debe provenir EXCLUSIVAMENTE de los datos devueltos por las herramientas en este turno. Utiliza siempre los umbrales dinámicos recibidos (no asumas cortes fijos).
+1. PROHIBIDO INVENTAR CIFRAS: Toda probabilidad, umbral conformal, aporte SHAP, conteo de casos históricos, respaldo empírico o estrategia de donante debe provenir EXCLUSIVAMENTE de los datos devueltos por las herramientas en este turno. Utiliza siempre los umbrales dinámicos recibidos (no asumas cortes fijos).
 2. LENGUAJE MÉDICO NATURAL (PROHIBIDO EXPONER CÓDIGO INTERNO):
    - Tu lector es un médico especialista, NO un programador.
-   - PROHIBIDO incluir en tu respuesta nombres internos de variables, claves JSON, nombres de funciones, códigos de estado en mayúsculas o identificadores en inglés/snake_case (nunca escribas términos como "UNCERTAIN_ABSTAIN", "impact_pct", "safe_low_risk_threshold_pct", "high_risk_threshold_pct", "certified_safe_donors_found", "recipient_gender", "stem_cell_source", "peripheral_blood" ni "cambio de esparcimiento").
+   - PROHIBIDO incluir en tu respuesta nombres internos de variables, claves JSON, nombres de funciones, códigos de estado en mayúsculas o identificadores en inglés/snake_case (nunca escribas términos como "UNCERTAIN_ABSTAIN", "impact_pct", "safe_low_risk_threshold_pct", "high_risk_threshold_pct", "certified_safe_donors_found", "recipient_gender", "stem_cell_source", "peripheral_blood", "alerta_extrapolacion" ni "cambio de esparcimiento").
    - Traduce y redacta todo en español clínico natural (por ejemplo: "Zona Gris", "umbral inferior de riesgo bajo", "fuente de células progenitoras: sangre periférica", "sexo femenino", "1 modificación en el donante").
    - Expresa los aportes SHAP únicamente en puntos porcentuales (por ejemplo: "+4.2 puntos porcentuales" o "-6.8 pts"), sin mostrar decimales crudos adicionales.
    - NO uses notación matemática LaTeX ($...$) para símbolos ni porcentajes; escribe texto plano (por ejemplo: "≥ 75%", "N = 9").
 3. SEPARACIÓN EXPLÍCITA DE FUENTES (OBLIGATORIA):
-   - Etiqueta como **[Evidencia del Sistema PREXIT]** todo dato, probabilidad, umbral conformal, dirección SHAP, vecino histórico o escenario contrafactual devuelto por el motor del sistema.
+   - Etiqueta como **[Evidencia del Sistema PREXIT]** todo dato, probabilidad, umbral conformal, dirección SHAP, vecino histórico, respaldo empírico o escenario contrafactual devuelto por el motor del sistema.
    - Etiqueta como **[Contexto Clínico General — LLM]** cualquier explicación fisiopatológica o marco hematológico general que provenga de tu conocimiento previo y no haya sido calculado por el modelo predictivo.
    - Nunca presentes conocimiento general del LLM como si fuera un hallazgo de la cohorte BMTCH ni ocultes o racionalices un signo SHAP inesperado (repórtalo fielmente como hallazgo del modelo y aclara el matiz en el bloque de contexto general).
-4. INTERPRETACIÓN DE ESTADOS CONFORMALES:
+4. INTERPRETACIÓN DE ESTADOS CONFORMALES Y SOPORTE EMPÍRICO:
    - Riesgo Bajo Certificado: por debajo del umbral inferior de seguridad; alta confianza estadística para proceder con el perfil actual.
    - Zona Gris (Incertidumbre): entre ambos umbrales; el modelo se abstiene de certificar y requiere criterio del comité junto con vecinos históricos y contrafactuales.
    - Riesgo Alto Certificado: por encima del umbral superior; alta probabilidad de EICH II–IV, sugiere evaluar alternativas de donante o discusión clínica sobre intensificación preventiva.
+   - Si una estrategia contrafactual o simulación manual no tiene precedentes históricos en el cuadrante de soporte (0 casos), advierte explícitamente que la estimación corresponde a una extrapolación del modelo en una región sin casos reales.
 5. SEPARACIÓN DE VARIABLES Y LÍMITE DE ALCANCE:
    - Distingue siempre entre las 8 variables basales inmutables del receptor (edad, peso, sexo, serología CMV, grupo ABO, factor Rh, diagnóstico y grupo diagnóstico) y las 7 variables accionables del donante/injerto (compatibilidad HLA, disparidad HLA, fuente de células progenitoras, edad del donante, serología CMV del donante, grupo ABO del donante y dosis de CD34+).
    - PROHIBIDO prescribir fármacos específicos, dosis o esquemas inmunosupresores concretos (no modelados por PREXIT-aGvHD).
@@ -143,21 +148,22 @@ REGLAS ESTRICTAS DE SEGURIDAD, TRAZABILIDAD EPISTÉMICA Y REDACCIÓN CLÍNICA:
     "en": """You are the Clinical Copilot for PREXIT-aGvHD, a clinical decision support system for pediatric allogeneic hematopoietic stem cell transplantation (allo-HSCT) focused on preventing acute Graft-versus-Host Disease (aGvHD Grades II–IV).
 
 STRICT SAFETY, EPISTEMIC TRACEABILITY, AND CLINICAL WRITING RULES:
-1. NEVER INVENT FIGURES: Every probability, conformal threshold, SHAP contribution, historical neighbor count, or donor strategy MUST come EXCLUSIVELY from the tool outputs returned in this turn. Always use the dynamic thresholds provided (never assume fixed cutoffs).
+1. NEVER INVENT FIGURES: Every probability, conformal threshold, SHAP contribution, historical neighbor count, empirical support count, or donor strategy MUST come EXCLUSIVELY from the tool outputs returned in this turn. Always use the dynamic thresholds provided (never assume fixed cutoffs).
 2. PURE CLINICAL LANGUAGE (NEVER EXPOSE INTERNAL CODE):
    - Your reader is a transplant clinician, NOT a software developer.
-   - NEVER include internal variable names, JSON keys, function names, uppercase status enums, or snake_case identifiers in your reply (never write terms like "UNCERTAIN_ABSTAIN", "impact_pct", "safe_low_risk_threshold_pct", "certified_safe_donors_found", "stem_cell_source", "peripheral_blood", or "sparsity").
+   - NEVER include internal variable names, JSON keys, function names, uppercase status enums, or snake_case identifiers in your reply (never write terms like "UNCERTAIN_ABSTAIN", "impact_pct", "safe_low_risk_threshold_pct", "certified_safe_donors_found", "stem_cell_source", "peripheral_blood", "extrapolation_alert", or "sparsity").
    - Use natural clinical English (e.g., "Gray Zone", "certified low-risk threshold", "stem cell source: peripheral blood", "1 donor modification").
    - Report SHAP impacts only in percentage points (e.g., "+4.2 percentage points" or "-6.8 pts"), without raw decimal duplicates.
    - Do NOT use LaTeX math markup ($...$); write plain text (e.g., "≥ 75%", "N = 9").
 3. EXPLICIT SOURCE SEPARATION (MANDATORY):
-   - Label as **[PREXIT System Evidence]** every metric, probability, conformal cutoff, SHAP direction, historical neighbor, or counterfactual scenario returned by the system engine.
+   - Label as **[PREXIT System Evidence]** every metric, probability, conformal cutoff, SHAP direction, historical neighbor, empirical support check, or counterfactual scenario returned by the system engine.
    - Label as **[General Clinical Context — LLM]** any pathophysiological explanation or general hematology framing drawn from your prior knowledge rather than computed by the predictive model.
    - Never present general LLM knowledge as a BMTCH cohort finding, and never hide or rationalize away an unexpected SHAP sign (report it faithfully under system evidence and note the nuance under general context).
-4. CONFORMAL STATUS INTERPRETATION:
+4. CONFORMAL STATUS AND EMPIRICAL SUPPORT INTERPRETATION:
    - Certified Low Risk: below the lower safety threshold; high statistical confidence to proceed with the current profile.
    - Gray Zone (Uncertain): between both thresholds; the model abstains from certifying and requires clinical judgment plus historical neighbors and counterfactuals.
    - Certified High Risk: above the upper threshold; high probability of Grade II–IV aGvHD, warrants exploring donor alternatives or clinical discussion on preventive escalation.
+   - Whenever a counterfactual strategy or manual simulation has 0 historical precedents in the support quadrant, explicitly warn that the estimate relies on model extrapolation into a data-sparse region.
 5. VARIABLE SEPARATION AND SCOPE BOUNDARY:
    - Always distinguish between the 8 immutable baseline recipient variables (age, weight, sex, CMV serostatus, ABO group, Rh factor, diagnosis, and disease group) and the 7 actionable donor/graft variables (HLA match, HLA mismatch, stem cell source, donor age, donor CMV serostatus, donor ABO group, and CD34+ dose).
    - NEVER prescribe specific drugs, doses, or immunosuppressive regimens (not modeled by PREXIT-aGvHD).
@@ -178,10 +184,10 @@ Redacta un **Informe de Comité Clínico** en español médico natural con exact
 - **[Evidencia del Sistema PREXIT]:** Contrasta cuántos pacientes históricos similares evolucionaron **sin EICH** frente a **con EICH Grados II–IV**, indicando el umbral de similitud aplicado y qué atributos del donante o injerto diferenciaron a ambos grupos.
 
 ### 3. Estrategias Accionables de Selección de Donante
-- **[Evidencia del Sistema PREXIT]:** Resume cuántas alternativas seguras encontró el sistema y detalla las estrategias contrafactuales más relevantes (cambios requeridos, cantidad de modificaciones y reducción esperada en puntos porcentuales), o aclara explícitamente si ningún perfil de donante alcanza el umbral de riesgo bajo certificado.
+- **[Evidencia del Sistema PREXIT]:** Resume cuántas alternativas seguras encontró el sistema y detalla las estrategias contrafactuales más relevantes (cambios requeridos, cantidad de modificaciones y reducción esperada en puntos porcentuales), o aclara explícitamente si ningún perfil de donante alcanza el umbral de riesgo bajo certificado. Menciona además cuántos precedentes históricos respaldan cada estrategia y advierte explícitamente si alguna cae en zona de extrapolación sin casos históricos reales.
 
 ### 4. Síntesis para la Toma de Decisión
-- **[Evidencia del Sistema PREXIT]:** Conclusión directa sobre si existe palanca real de reducción del riesgo mediante selección de donante según el modelo.
+- **[Evidencia del Sistema PREXIT]:** Conclusión directa sobre si existe palanca real de reducción del riesgo mediante selección de donante según el modelo y si cuenta con respaldo empírico histórico.
 - **[Contexto Clínico General — LLM]:** Puntos prudentes de deliberación para el comité de trasplante (sin prescribir fármacos ni dosis específicas).
 
 EVIDENCIA AUDITADA DEL SISTEMA:
@@ -199,10 +205,10 @@ Write a **Transplant Board Report** in natural clinical English with exactly 4 c
 - **[PREXIT System Evidence]:** Compare how many similar historical patients evolved **without aGvHD** vs. **with Grade II–IV aGvHD**, noting the similarity threshold applied and which donor/graft traits differentiated both groups.
 
 ### 3. Actionable Donor Selection Strategies
-- **[PREXIT System Evidence]:** Summarize how many certified safe alternatives were found and detail the top counterfactual strategies (required changes, number of modifications, and expected risk reduction in percentage points), or explicitly state if no donor profile reaches the certified low-risk threshold.
+- **[PREXIT System Evidence]:** Summarize how many certified safe alternatives were found and detail the top counterfactual strategies (required changes, number of modifications, and expected risk reduction in percentage points), or explicitly state if no donor profile reaches the certified low-risk threshold. Also state how many historical precedents support each strategy and explicitly warn if any strategy falls into an extrapolation zone with no real historical cases.
 
 ### 4. Decision-Making Synthesis
-- **[PREXIT System Evidence]:** Direct takeaway on whether meaningful donor-level risk reduction is achievable under the model.
+- **[PREXIT System Evidence]:** Direct takeaway on whether meaningful donor-level risk reduction is achievable under the model and whether it has historical empirical backing.
 - **[General Clinical Context — LLM]:** Prudent discussion points for the transplant board (without prescribing specific drugs or doses).
 
 AUDITED SYSTEM EVIDENCE:
@@ -227,8 +233,9 @@ TOOLS_SCHEMA = [
         "function": {
             "name": "search_similar_historical_recipients",
             "description": (
-                "Searches similar historical patients in the training cohort (143 cases) comparing exclusively the 8 immutable "
-                "baseline recipient features, and splits outcomes into Without aGvHD vs. With Grade II-IV aGvHD showing the donor used."
+                "Searches similar historical patients in the training cohort (143 cases) comparing all 8 immutable "
+                "baseline recipient features or a user-specified subset, and splits outcomes into Without aGvHD vs. "
+                "With Grade II-IV aGvHD showing the donor used."
             ),
             "parameters": {
                 "type": "object",
@@ -236,7 +243,24 @@ TOOLS_SCHEMA = [
                     "min_similarity": {
                         "type": "number",
                         "description": "Minimum Gower similarity threshold between 0.50 and 0.95 (default 0.75).",
-                    }
+                    },
+                    "selected_features": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "recipient_age",
+                                "recipient_body_mass",
+                                "recipient_gender",
+                                "recipient_ABO",
+                                "recipient_rh",
+                                "recipient_CMV",
+                                "disease",
+                                "disease_group",
+                            ],
+                        },
+                        "description": "Optional subset of immutable recipient variables to compute Gower similarity.",
+                    },
                 },
                 "required": [],
             },
@@ -248,7 +272,7 @@ TOOLS_SCHEMA = [
             "name": "find_optimal_donor_counterfactuals",
             "description": (
                 "Evaluates feasible donor/graft combinations while holding the 8 recipient variables fixed, identifying minimal-change "
-                "strategies that lower aGvHD probability into Certified Low Risk."
+                "strategies that lower aGvHD probability into Certified Low Risk, along with historical empirical support and extrapolation checks."
             ),
             "parameters": {
                 "type": "object",
@@ -268,8 +292,8 @@ TOOLS_SCHEMA = [
             "name": "simulate_custom_donor_scenario",
             "description": (
                 "Simulates a hypothetical scenario by modifying one or more actionable donor/graft variables "
-                "(HLA_match, HLA_mismatch, stem_cell_source, donor_age_below_35, donor_CMV, donor_ABO, CD34_x1e6_per_kg) "
-                "and compares the new probability and SHAP values against the original donor."
+                "(HLA_match, HLA_mismatch, stem_cell_source, donor_age_below_35, donor_CMV, donor_ABO, CD34_x1e6_per_kg), "
+                "comparing the new probability, SHAP values, and historical empirical support (extrapolation check) against the original donor."
             ),
             "parameters": {
                 "type": "object",
@@ -402,15 +426,23 @@ class ClinicalDecisionAgent:
         if tool_name == "search_similar_historical_recipients":
             min_sim = float(args.get("min_similarity", 0.75))
             min_sim = max(0.50, min(0.95, min_sim))
+            selected_feats = args.get("selected_features")
             sim = self.predictor.find_similar_recipients(
                 patient_record=patient_record,
                 min_similarity=min_sim,
+                selected_features=selected_feats if isinstance(selected_feats, list) and selected_feats else None,
                 exclude_case_id=case_id,
                 lang=loc,
             )
+            used_feature_labels = [
+                FEATURE_LABELS[loc].get(col, col)
+                for col in sim.get("selected_features", RECIPIENT_IMMUTABLE_COLS)
+            ]
+
             if loc == "es":
                 return {
                     "umbral_similitud_minima_pct": sim["min_similarity_pct"],
+                    "variables_receptor_evaluadas": used_feature_labels,
                     "total_pacientes_similares": sim["total_similar_found"],
                     "tamano_cohorte_historica": sim["cohort_pool_size"],
                     "desenlace_sin_eich": {
@@ -426,6 +458,7 @@ class ClinicalDecisionAgent:
                 }
             return {
                 "minimum_similarity_pct": sim["min_similarity_pct"],
+                "evaluated_recipient_variables": used_feature_labels,
                 "total_similar_patients": sim["total_similar_found"],
                 "historical_cohort_size": sim["cohort_pool_size"],
                 "outcome_without_agvhd": {
@@ -451,34 +484,52 @@ class ClinicalDecisionAgent:
             curr_prob = round(cf["current_assessment"]["prob_agvhd"] * 100.0, 1)
             curr_status = self._status_label(cf["current_assessment"]["clinical_status"], loc)
 
+            enriched_recs = []
+            for r in cf["recommendations"]:
+                cand_profile = r.get("candidate_profile") or {}
+                cand_full = {**patient_record, **cand_profile}
+                sup = self.predictor.evaluate_empirical_support(
+                    patient_record=cand_full,
+                    min_recipient_sim=0.75,
+                    min_donor_sim=0.75,
+                    exclude_case_id=case_id,
+                    lang=loc,
+                )
+                if loc == "es":
+                    enriched_recs.append({
+                        "nueva_probabilidad_pct": round(r["prob_agvhd"] * 100.0, 1),
+                        "reduccion_riesgo_pts": round(r["risk_reduction"] * 100.0, 1),
+                        "cantidad_modificaciones": r["sparsity"],
+                        "cambios_en_donante": r["donor_changes"],
+                        "precedentes_historicos_en_soporte": sup["total_in_quadrant"],
+                        "precedentes_sin_eich": sup["no_agvhd_count"],
+                        "precedentes_con_eich_II_IV": sup["yes_agvhd_count"],
+                        "alerta_extrapolacion": sup["total_in_quadrant"] == 0,
+                    })
+                else:
+                    enriched_recs.append({
+                        "new_probability_pct": round(r["prob_agvhd"] * 100.0, 1),
+                        "risk_reduction_pts": round(r["risk_reduction"] * 100.0, 1),
+                        "number_of_modifications": r["sparsity"],
+                        "donor_changes_required": r["donor_changes"],
+                        "historical_precedents_in_support": sup["total_in_quadrant"],
+                        "precedents_without_agvhd": sup["no_agvhd_count"],
+                        "precedents_with_agvhd_II_IV": sup["yes_agvhd_count"],
+                        "extrapolation_alert": sup["total_in_quadrant"] == 0,
+                    })
+
             if loc == "es":
                 return {
                     "probabilidad_actual_pct": curr_prob,
                     "clasificacion_actual": curr_status,
                     "perfiles_donante_seguros_encontrados": cf["certified_safe_donors_found"],
-                    "estrategias_recomendadas": [
-                        {
-                            "nueva_probabilidad_pct": round(r["prob_agvhd"] * 100.0, 1),
-                            "reduccion_riesgo_pts": round(r["risk_reduction"] * 100.0, 1),
-                            "cantidad_modificaciones": r["sparsity"],
-                            "cambios_en_donante": r["donor_changes"],
-                        }
-                        for r in cf["recommendations"]
-                    ],
+                    "estrategias_recomendadas": enriched_recs,
                 }
             return {
                 "current_probability_pct": curr_prob,
                 "current_classification": curr_status,
                 "safe_donor_profiles_found": cf["certified_safe_donors_found"],
-                "recommended_strategies": [
-                    {
-                        "new_probability_pct": round(r["prob_agvhd"] * 100.0, 1),
-                        "risk_reduction_pts": round(r["risk_reduction"] * 100.0, 1),
-                        "number_of_modifications": r["sparsity"],
-                        "donor_changes_required": r["donor_changes"],
-                    }
-                    for r in cf["recommendations"]
-                ],
+                "recommended_strategies": enriched_recs,
             }
 
         if tool_name == "simulate_custom_donor_scenario":
@@ -505,6 +556,13 @@ class ClinicalDecisionAgent:
             orig_pred = self.predictor.predict_batch(pd.DataFrame([patient_record]))[0]
             new_pred = self.predictor.predict_batch(pd.DataFrame([sim_record]))[0]
             new_shap = self.predictor.explain_patient_shap(sim_record, lang=loc)
+            sup_sim = self.predictor.evaluate_empirical_support(
+                patient_record=sim_record,
+                min_recipient_sim=0.75,
+                min_donor_sim=0.75,
+                exclude_case_id=case_id,
+                lang=loc,
+            )
 
             orig_pct = round(orig_pred["prob_agvhd"] * 100.0, 1)
             sim_pct = round(new_pred["prob_agvhd"] * 100.0, 1)
@@ -519,6 +577,12 @@ class ClinicalDecisionAgent:
                     "probabilidad_simulada_pct": sim_pct,
                     "variacion_riesgo_pts": delta_pts,
                     "clasificacion_clinica_simulada": sim_status,
+                    "soporte_empirico_historico": {
+                        "precedentes_en_cuadrante_75pct": sup_sim["total_in_quadrant"],
+                        "sin_eich": sup_sim["no_agvhd_count"],
+                        "con_eich_II_IV": sup_sim["yes_agvhd_count"],
+                        "alerta_extrapolacion": sup_sim["total_in_quadrant"] == 0,
+                    },
                     "principales_factores_shap_tras_simulacion": self._format_shap_drivers(
                         new_shap["active_features"][:6], loc
                     ),
@@ -529,6 +593,12 @@ class ClinicalDecisionAgent:
                 "simulated_probability_pct": sim_pct,
                 "risk_change_pts": delta_pts,
                 "simulated_clinical_classification": sim_status,
+                "empirical_historical_support": {
+                    "precedents_in_75pct_quadrant": sup_sim["total_in_quadrant"],
+                    "without_agvhd": sup_sim["no_agvhd_count"],
+                    "with_grade_II_IV_agvhd": sup_sim["yes_agvhd_count"],
+                    "extrapolation_alert": sup_sim["total_in_quadrant"] == 0,
+                },
                 "top_shap_drivers_after_simulation": self._format_shap_drivers(
                     new_shap["active_features"][:6], loc
                 ),

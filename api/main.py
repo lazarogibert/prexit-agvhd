@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal, Optional
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 from src.agent import ClinicalDecisionAgent
 from src.counterfactuals import find_conformal_donor_counterfactuals
@@ -49,9 +49,9 @@ app = FastAPI(
     description=(
         "Pre-transplant Risk, Explainability & Intervention Tuning for aGvHD: "
         "Acute GvHD risk prediction with Monotonic Transfer Learning, Asymmetric Conformal Prediction, "
-        "Counterfactual Donor Selection, and Clinical Decision Agent."
+        "Counterfactual Donor Selection, Empirical Support Auditing, and Clinical Decision Agent."
     ),
-    version="1.5.0",
+    version="1.6.0",
     lifespan=lifespan,
 )
 
@@ -101,6 +101,7 @@ class AgentConsultRequest(BaseModel):
     model_name: Optional[str] = Field(default=None)
     lang: Optional[Literal["es", "en"]] = Field(default=None)
 
+
 @app.get("/health")
 def health_check():
     return {
@@ -147,12 +148,38 @@ def recommend_donor(payload: PatientDonorInput, top_k: int = 5):
 
 
 @app.post("/similar-patients")
-def get_similar_patients(payload: PatientDonorInput, min_similarity: float = 0.75):
+def get_similar_patients(
+    payload: PatientDonorInput,
+    min_similarity: float = Query(default=0.75, ge=0.50, le=0.99),
+    selected_features: Optional[list[str]] = Query(default=None),
+):
     try:
         data = payload.model_dump(exclude={"alpha", "case_id", "ground_truth_agvhd", "lang"})
         return state["predictor"].find_similar_recipients(
             patient_record=data,
             min_similarity=min_similarity,
+            selected_features=selected_features,
+            exclude_case_id=payload.case_id,
+            lang=payload.lang,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/empirical-support")
+def get_empirical_support(
+    payload: PatientDonorInput,
+    min_recipient_sim: float = Query(default=0.75, ge=0.50, le=0.99),
+    min_donor_sim: float = Query(default=0.75, ge=0.50, le=0.99),
+    selected_features: Optional[list[str]] = Query(default=None),
+):
+    try:
+        data = payload.model_dump(exclude={"alpha", "case_id", "ground_truth_agvhd", "lang"})
+        return state["predictor"].evaluate_empirical_support(
+            patient_record=data,
+            min_recipient_sim=min_recipient_sim,
+            min_donor_sim=min_donor_sim,
+            selected_recipient_features=selected_features,
             exclude_case_id=payload.case_id,
             lang=payload.lang,
         )

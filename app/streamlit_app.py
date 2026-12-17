@@ -95,6 +95,50 @@ I18N = {
         "sim_tag": "sim.",
         "rec_lbl": "Receptor",
         "don_lbl": "Donante usado",
+        "sim_feats_label": "Variables del receptor incluidas en la similitud (Gower):",
+        "sim_feats_empty_warn": "Seleccioná al menos 1 variable del receptor para calcular la similitud clínica.",
+        "sim_feats_few_note": "Con menos de 3 variables seleccionadas, la similitud de Gower toma valores discretos amplios; considerá agregar otro criterio clínico para mayor especificidad.",
+        "sim_feats_active_tag": "Calculado sobre {n}/8 variables del receptor.",
+        "rec_feat_labels": {
+            "disease": "Diagnóstico",
+            "disease_group": "Grupo diagnóstico",
+            "recipient_age": "Edad",
+            "recipient_body_mass": "Peso",
+            "recipient_gender": "Sexo",
+            "recipient_CMV": "CMV receptor",
+            "recipient_ABO": "ABO receptor",
+            "recipient_rh": "Rh receptor",
+        },
+        "emp_title": "**C. Auditoría de Soporte Empírico (Receptor Actual vs. Donante Simulado)**",
+        "emp_cap": "Verifica si la combinación actual del simulador tiene precedentes reales en la cohorte histórica (143 casos) o si el modelo está extrapolando en una región sin datos.",
+        "emp_rec_slider": "Umbral similitud receptor (%)",
+        "emp_don_slider": "Umbral similitud donante (%)",
+        "emp_sync_toggle": "Usar las variables de receptor elegidas en Pestaña 1",
+        "emp_err": "No se pudo evaluar el soporte empírico histórico: {exc}",
+        "emp_xaxis": "Similitud del Receptor (%)",
+        "emp_yaxis": "Similitud del Donante Simulado (%)",
+        "emp_quad_annot": "Zona de soporte ({n} casos)",
+        "emp_leg_no_in": "Sin EICH (en soporte)",
+        "emp_leg_yes_in": "Con EICH II–IV (en soporte)",
+        "emp_leg_no_out": "Sin EICH (fuera de umbral)",
+        "emp_leg_yes_out": "Con EICH II–IV (fuera de umbral)",
+        "emp_alert_none": (
+            "**Alerta de extrapolación (0 precedentes históricos):** Ningún caso en la cohorte combina simultáneamente "
+            "similitud de receptor ≥ {r_cut:.0f}% y similitud de donante ≥ {d_cut:.0f}%. Interprete la probabilidad simulada con cautela."
+        ),
+        "emp_alert_low": (
+            "**Soporte empírico limitado ({n} precedente/s):** Solo {n} caso/s cumplen ambos umbrales "
+            "({n_no} sin EICH, {n_yes} con EICH II–IV). La estimación tiene respaldo escaso en la cohorte histórica."
+        ),
+        "emp_alert_ok": (
+            "**Soporte empírico verificado ({n} precedentes):** {n_no} sin EICH ({pct_no:.0f}%) frente a "
+            "{n_yes} con EICH II–IV ({pct_yes:.0f}%) cumplen ambos umbrales (receptor ≥ {r_cut:.0f}% y donante ≥ {d_cut:.0f}%)."
+        ),
+        "emp_closest_lbl": "**Caso histórico más cercano disponible:** {cid} ({r_sim:.1f}% receptor · {d_sim:.1f}% donante · {out})",
+        "emp_out_no": "Sin EICH",
+        "emp_out_yes": "Con EICH II–IV",
+        "emp_list_title": "**Precedentes en el cuadrante de soporte**",
+        "emp_list_empty": "Sin casos dentro del cuadrante actual. Reducí alguno de los umbrales para explorar casos cercanos.",
         "cf_title": "**A. Estrategias Contrafactuales Automáticas (Selección Óptima de Donante)** — Riesgo con donante actual: **{prob:.1f}%**",
         "cf_already_safe": "El donante actual ya alcanza **Riesgo Bajo Certificado ({prob:.1f}% < {cut:.1f}%)**. No se requieren cambios obligatorios, aunque puede simular modificaciones manualmente abajo.",
         "cf_none": "Se evaluaron {n} combinaciones de donante y ninguna logra reducir el riesgo por debajo del umbral certificado ({cut:.1f}%). Explore reducciones parciales de riesgo en el simulador manual de abajo.",
@@ -238,6 +282,50 @@ I18N = {
         "sim_tag": "sim.",
         "rec_lbl": "Recipient",
         "don_lbl": "Donor used",
+        "sim_feats_label": "Recipient variables included in Gower similarity:",
+        "sim_feats_empty_warn": "Select at least 1 recipient variable to compute clinical similarity.",
+        "sim_feats_few_note": "Using fewer than 3 variables produces coarse/stepped Gower scores; consider adding another clinical criterion for higher specificity.",
+        "sim_feats_active_tag": "Computed across {n}/8 recipient variables.",
+        "rec_feat_labels": {
+            "disease": "Diagnosis",
+            "disease_group": "Disease group",
+            "recipient_age": "Age",
+            "recipient_body_mass": "Weight",
+            "recipient_gender": "Sex",
+            "recipient_CMV": "Recipient CMV",
+            "recipient_ABO": "Recipient ABO",
+            "recipient_rh": "Recipient Rh",
+        },
+        "emp_title": "**C. Empirical Support Audit (Current Recipient vs. Simulated Donor)**",
+        "emp_cap": "Checks whether the simulated recipient–donor pair has real precedents in the historical cohort (143 cases) or whether the model is extrapolating into a data-sparse region.",
+        "emp_rec_slider": "Recipient similarity threshold (%)",
+        "emp_don_slider": "Donor similarity threshold (%)",
+        "emp_sync_toggle": "Use recipient variables selected in Tab 1",
+        "emp_err": "Could not evaluate historical empirical support: {exc}",
+        "emp_xaxis": "Recipient Similarity (%)",
+        "emp_yaxis": "Simulated Donor Similarity (%)",
+        "emp_quad_annot": "Support zone ({n} cases)",
+        "emp_leg_no_in": "No aGvHD (in support)",
+        "emp_leg_yes_in": "aGvHD II–IV (in support)",
+        "emp_leg_no_out": "No aGvHD (below threshold)",
+        "emp_leg_yes_out": "aGvHD II–IV (below threshold)",
+        "emp_alert_none": (
+            "**Extrapolation alert (0 historical precedents):** No case in the cohort simultaneously meets "
+            "recipient similarity ≥ {r_cut:.0f}% and donor similarity ≥ {d_cut:.0f}%. Interpret the simulated probability cautiously."
+        ),
+        "emp_alert_low": (
+            "**Limited empirical support ({n} precedent/s):** Only {n} case/s meet both thresholds "
+            "({n_no} without aGvHD, {n_yes} with aGvHD II–IV). Historical backing for this scenario is sparse."
+        ),
+        "emp_alert_ok": (
+            "**Verified empirical support ({n} precedents):** {n_no} without aGvHD ({pct_no:.0f}%) vs. "
+            "{n_yes} with aGvHD II–IV ({pct_yes:.0f}%) meet both thresholds (recipient ≥ {r_cut:.0f}% and donor ≥ {d_cut:.0f}%)."
+        ),
+        "emp_closest_lbl": "**Closest available historical case:** {cid} ({r_sim:.1f}% recipient · {d_sim:.1f}% donor · {out})",
+        "emp_out_no": "No aGvHD",
+        "emp_out_yes": "aGvHD II–IV",
+        "emp_list_title": "**Precedents inside the support quadrant**",
+        "emp_list_empty": "No cases inside the current quadrant. Lower either threshold to inspect nearby cases.",
         "cf_title": "**A. Automated Counterfactual Strategies (Optimal Donor Selection)** — Current donor risk: **{prob:.1f}%**",
         "cf_already_safe": "The current donor already achieves **Certified Low Risk ({prob:.1f}% < {cut:.1f}%)**. No mandatory changes are required, though you can simulate manual adjustments below.",
         "cf_none": "Evaluated {n} donor combinations and none reduces risk below the certified safe threshold ({cut:.1f}%). Explore partial risk reductions in the manual simulator below.",
@@ -505,6 +593,16 @@ cases_by_id = {c["case_id"]: c for c in test_cases}
 HLA_FLOAT_TO_STR = {1.0: "10/10", 0.9: "9/10", 0.8: "8/10", 0.7: "7/10"}
 HLA_STR_TO_FLOAT = {"10/10": 1.0, "9/10": 0.9, "8/10": 0.8, "7/10": 0.7}
 
+RECIPIENT_FEATURE_KEYS = [
+    "disease",
+    "disease_group",
+    "recipient_age",
+    "recipient_body_mass",
+    "recipient_gender",
+    "recipient_CMV",
+    "recipient_ABO",
+    "recipient_rh",
+]
 
 def sync_manual_donor_from_base():
     st.session_state["man_hla_str"] = st.session_state["base_hla_str"]
@@ -593,10 +691,41 @@ def cached_predict_manual(payload_json: str) -> dict:
 
 
 @st.cache_data(show_spinner=False)
-def cached_similar_patients(payload_json: str, min_similarity: float) -> dict:
+def cached_similar_patients(
+    payload_json: str,
+    min_similarity: float,
+    selected_features: tuple[str, ...] = (),
+) -> dict:
+    params: dict = {"min_similarity": min_similarity}
+    if selected_features:
+        params["selected_features"] = list(selected_features)
     resp = requests.post(
         f"{API_URL}/similar-patients",
-        params={"min_similarity": min_similarity},
+        params=params,
+        data=payload_json,
+        headers={"Content-Type": "application/json"},
+        timeout=30,
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+
+@st.cache_data(show_spinner=False)
+def cached_empirical_support(
+    payload_json: str,
+    min_recipient_sim: float,
+    min_donor_sim: float,
+    selected_features: tuple[str, ...] = (),
+) -> dict:
+    params: dict = {
+        "min_recipient_sim": min_recipient_sim,
+        "min_donor_sim": min_donor_sim,
+    }
+    if selected_features:
+        params["selected_features"] = list(selected_features)
+    resp = requests.post(
+        f"{API_URL}/empirical-support",
+        params=params,
         data=payload_json,
         headers={"Content-Type": "application/json"},
         timeout=30,
@@ -924,6 +1053,106 @@ def build_comparative_shap_chart(
     )
     return fig
 
+def build_empirical_support_chart(support_data: dict, t: dict) -> go.Figure:
+    points = support_data.get("all_points", [])
+    r_cut = float(support_data["min_recipient_sim_pct"])
+    d_cut = float(support_data["min_donor_sim_pct"])
+    n_quad = int(support_data["total_in_quadrant"])
+
+    groups = {
+        "no_out": [p for p in points if p["outcome"] == 0 and not p["in_support_quadrant"]],
+        "yes_out": [p for p in points if p["outcome"] == 1 and not p["in_support_quadrant"]],
+        "no_in": [p for p in points if p["outcome"] == 0 and p["in_support_quadrant"]],
+        "yes_in": [p for p in points if p["outcome"] == 1 and p["in_support_quadrant"]],
+    }
+
+    def _hover_text(p: dict) -> str:
+        out_lbl = t["emp_out_no"] if p["outcome"] == 0 else t["emp_out_yes"]
+        return (
+            f"<b>{p['case_id']}</b> ({out_lbl})<br>"
+            f"{t['emp_xaxis']}: {p['recipient_similarity_pct']:.1f}%<br>"
+            f"{t['emp_yaxis']}: {p['donor_similarity_pct']:.1f}%<br>"
+            f"{t['rec_lbl']}: {p['recipient_summary']}<br>"
+            f"{t['don_lbl']}: {p['donor_summary']}"
+        )
+
+    fig = go.Figure()
+
+    # Cuadrante superior derecho (zona de soporte empírico simultáneo)
+    fig.add_shape(
+        type="rect",
+        x0=r_cut, x1=103,
+        y0=d_cut, y1=103,
+        fillcolor="rgba(14, 165, 233, 0.11)",
+        line=dict(width=0),
+        layer="below",
+    )
+    fig.add_vline(x=r_cut, line_width=1.6, line_dash="dash", line_color="#0284C7")
+    fig.add_hline(y=d_cut, line_width=1.6, line_dash="dash", line_color="#0284C7")
+
+    fig.add_annotation(
+        x=min(99.5, (r_cut + 102.0) / 2.0),
+        y=101.2,
+        text=f"<b>{t['emp_quad_annot'].format(n=n_quad)}</b>",
+        showarrow=False,
+        font=dict(size=11, color="#0369A1"),
+        bgcolor="rgba(224, 242, 254, 0.85)",
+        borderpad=3,
+    )
+
+    trace_specs = [
+        ("no_out", t["emp_leg_no_out"], "#86EFAC", 7, 0.45, "#FFFFFF", 0.5),
+        ("yes_out", t["emp_leg_yes_out"], "#FCA5A5", 7, 0.45, "#FFFFFF", 0.5),
+        ("no_in", t["emp_leg_no_in"], "#16A34A", 12, 0.95, "#0F172A", 1.3),
+        ("yes_in", t["emp_leg_yes_in"], "#DC2626", 12, 0.95, "#0F172A", 1.3),
+    ]
+
+    for key, name, color, size, opacity, line_col, line_w in trace_specs:
+        grp = groups[key]
+        fig.add_trace(
+            go.Scatter(
+                x=[p["recipient_similarity_pct"] for p in grp],
+                y=[p["donor_similarity_pct"] for p in grp],
+                mode="markers",
+                name=name,
+                text=[_hover_text(p) for p in grp],
+                hovertemplate="%{text}<extra></extra>",
+                marker=dict(
+                    color=color,
+                    size=size,
+                    opacity=opacity,
+                    line=dict(color=line_col, width=line_w),
+                ),
+            )
+        )
+
+    fig.update_layout(
+        height=390,
+        margin=dict(l=12, r=18, t=42, b=38),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="#FFFFFF",
+        xaxis=dict(
+            title=t["emp_xaxis"],
+            range=[0, 104],
+            gridcolor="#F1F5F9",
+            tickfont=dict(size=11, color="#475569"),
+        ),
+        yaxis=dict(
+            title=t["emp_yaxis"],
+            range=[0, 105],
+            gridcolor="#F1F5F9",
+            tickfont=dict(size=11, color="#475569"),
+        ),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="left",
+            x=0,
+            font=dict(size=11),
+        ),
+    )
+    return fig
 
 # ==============================================================================
 # BARRA LATERAL (SELECTOR DE IDIOMA + IDENTIDAD PREXIT-aGvHD + AGENTE LLM)
@@ -1193,7 +1422,7 @@ with tab_risk:
             fig_shap = build_shap_chart(base_shap["active_features"], cohort_base_prob, prob_eich, t=t)
             st.plotly_chart(fig_shap, use_container_width=True, config={"displayModeBar": False})
 
-    # Tarjeta inferior: Similitud de Pacientes Históricos
+    # Tarjeta inferior: Similitud de Pacientes Históricos (con selección dinámica de variables del receptor)
     with st.container(border=True):
         sim_head_l, sim_head_r = st.columns([1.8, 1.2])
         with sim_head_l:
@@ -1208,14 +1437,30 @@ with tab_risk:
                 step=1,
             )
 
-        try:
-            sim_data = cached_similar_patients(
-                json.dumps(base_patient_payload, sort_keys=True),
-                min_similarity=min_sim_pct / 100.0,
-            )
-        except Exception as exc:
-            st.warning(t["sim_err"].format(exc=exc))
+        st.session_state.setdefault("sim_selected_rec_feats", list(RECIPIENT_FEATURE_KEYS))
+        selected_rec_feats = st.multiselect(
+            t["sim_feats_label"],
+            options=RECIPIENT_FEATURE_KEYS,
+            format_func=lambda k: t["rec_feat_labels"][k],
+            key="sim_selected_rec_feats",
+        )
+
+        if not selected_rec_feats:
+            st.warning(t["sim_feats_empty_warn"])
             sim_data = None
+        else:
+            if len(selected_rec_feats) < 3:
+                st.caption(f"ℹ️ {t['sim_feats_few_note']}")
+
+            try:
+                sim_data = cached_similar_patients(
+                    json.dumps(base_patient_payload, sort_keys=True),
+                    min_similarity=min_sim_pct / 100.0,
+                    selected_features=tuple(sorted(selected_rec_feats)),
+                )
+            except Exception as exc:
+                st.warning(t["sim_err"].format(exc=exc))
+                sim_data = None
 
         if sim_data:
             total_sim = sim_data["total_similar_found"]
@@ -1225,7 +1470,10 @@ with tab_risk:
             if total_sim == 0:
                 st.warning(t["sim_empty"].format(min_sim=min_sim_pct, pool=sim_data["cohort_pool_size"]))
             else:
-                st.caption(t["sim_found"].format(total=total_sim, min_sim=min_sim_pct))
+                st.caption(
+                    f"{t['sim_found'].format(total=total_sim, min_sim=min_sim_pct)} "
+                    f"({t['sim_feats_active_tag'].format(n=len(selected_rec_feats))})"
+                )
                 out_col1, out_col2 = st.columns(2, gap="medium")
 
                 with out_col1:
@@ -1432,6 +1680,132 @@ with tab_cf:
             fig_comp = build_comparative_shap_chart(base_shap, man_shap, prob_eich, man_prob, t=t)
             st.plotly_chart(fig_comp, use_container_width=True, config={"displayModeBar": False})
 
+    # C. AUDITORÍA DE SOPORTE EMPÍRICO (RECEPTOR ACTUAL VS. DONANTE SIMULADO)
+    with st.container(border=True):
+        st.markdown(t["emp_title"])
+        st.caption(t["emp_cap"])
+
+        ec1, ec2, ec3 = st.columns([1, 1, 1.1])
+        with ec1:
+            emp_rec_pct = st.slider(
+                t["emp_rec_slider"],
+                min_value=50,
+                max_value=98,
+                value=75,
+                step=1,
+                key="emp_rec_slider",
+            )
+        with ec2:
+            emp_don_pct = st.slider(
+                t["emp_don_slider"],
+                min_value=50,
+                max_value=98,
+                value=75,
+                step=1,
+                key="emp_don_slider",
+            )
+        with ec3:
+            st.markdown("<div style='height:24px;'></div>", unsafe_allow_html=True)
+            sync_tab1_feats = st.checkbox(
+                t["emp_sync_toggle"],
+                value=False,
+                key="emp_sync_tab1_feats",
+            )
+
+        emp_rec_feats = (
+            tuple(sorted(st.session_state.get("sim_selected_rec_feats") or RECIPIENT_FEATURE_KEYS))
+            if sync_tab1_feats
+            else ()
+        )
+        support_payload = {
+            **manual_payload,
+            "case_id": base_patient_payload["case_id"],
+        }
+
+        try:
+            emp_data = cached_empirical_support(
+                json.dumps(support_payload, sort_keys=True),
+                min_recipient_sim=emp_rec_pct / 100.0,
+                min_donor_sim=emp_don_pct / 100.0,
+                selected_features=emp_rec_feats,
+            )
+        except Exception as exc:
+            st.warning(t["emp_err"].format(exc=exc))
+            emp_data = None
+
+        if emp_data:
+            lvl = emp_data["support_level"]
+            n_q = emp_data["total_in_quadrant"]
+            if lvl == "none":
+                st.error(
+                    t["emp_alert_none"].format(
+                        r_cut=emp_data["min_recipient_sim_pct"],
+                        d_cut=emp_data["min_donor_sim_pct"],
+                    )
+                )
+            elif lvl == "low":
+                st.warning(
+                    t["emp_alert_low"].format(
+                        n=n_q,
+                        n_no=emp_data["no_agvhd_count"],
+                        n_yes=emp_data["yes_agvhd_count"],
+                    )
+                )
+            else:
+                st.info(
+                    t["emp_alert_ok"].format(
+                        n=n_q,
+                        n_no=emp_data["no_agvhd_count"],
+                        pct_no=emp_data["no_agvhd_pct"],
+                        n_yes=emp_data["yes_agvhd_count"],
+                        pct_yes=emp_data["yes_agvhd_pct"],
+                        r_cut=emp_data["min_recipient_sim_pct"],
+                        d_cut=emp_data["min_donor_sim_pct"],
+                    )
+                )
+
+            emp_left, emp_right = st.columns([1.55, 1], gap="medium")
+            with emp_left:
+                fig_emp = build_empirical_support_chart(emp_data, t=t)
+                st.plotly_chart(fig_emp, use_container_width=True, config={"displayModeBar": False})
+
+            with emp_right:
+                st.markdown(t["emp_list_title"])
+                sup_cases = emp_data.get("supported_cases", [])
+                if not sup_cases:
+                    st.caption(t["emp_list_empty"])
+                    closest = emp_data.get("closest_overall")
+                    if closest:
+                        out_str = t["emp_out_no"] if closest["outcome"] == 0 else t["emp_out_yes"]
+                        st.markdown(
+                            t["emp_closest_lbl"].format(
+                                cid=closest["case_id"],
+                                r_sim=closest["recipient_similarity_pct"],
+                                d_sim=closest["donor_similarity_pct"],
+                                out=out_str,
+                            )
+                        )
+                else:
+                    cards_html = ""
+                    for item in sup_cases[:5]:
+                        badge_bg = "#DCFCE7" if item["outcome"] == 0 else "#FEE2E2"
+                        badge_fg = "#166534" if item["outcome"] == 0 else "#991B1B"
+                        out_str = t["emp_out_no"] if item["outcome"] == 0 else t["emp_out_yes"]
+                        cards_html += (
+                            f"<div class='neighbor-row'>"
+                            f"<b>{item['case_id']}</b> "
+                            f"<span style='background:{badge_bg};color:{badge_fg};padding:2px 8px;border-radius:999px;font-size:0.75rem;font-weight:700;'>{out_str}</span><br>"
+                            f"<span style='color:#0369A1;font-weight:600;font-size:0.80rem;'>"
+                            f"{t['rec_lbl']}: {item['recipient_similarity_pct']:.1f}% · {t['don_lbl']}: {item['donor_similarity_pct']:.1f}%"
+                            f"</span><br>"
+                            f"<span style='color:#475569;'>{item['recipient_summary']}</span><br>"
+                            f"<span style='color:#0F172A;'>{item['donor_summary']}</span>"
+                            f"</div>"
+                        )
+                    st.markdown(
+                        f"<div style='background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px;'>{cards_html}</div>",
+                        unsafe_allow_html=True,
+                    )
 # ==============================================================================
 # PESTAÑA 3: COPILOTO CONVERSACIONAL Y AGENTE DE ADJUDICACIÓN EN ZONA GRIS
 # ==============================================================================
